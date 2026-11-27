@@ -1,5 +1,8 @@
 'use client'
 
+import TermsCheckbox from '@/components/legal/TermsCheckbox'
+import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
+import { normalizePhone } from '@/lib/phone'
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -27,6 +30,8 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [termsError, setTermsError] = useState(false)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -42,6 +47,13 @@ export default function SignupPage() {
 
     console.log('🔍 SIGNUP - Type sélectionné:', userType)
 
+    if (!acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      setLoading(false)
+      return
+    }
+
     // Validation
     if (password !== confirmPassword) {
       setError('Les mots de passe ne correspondent pas')
@@ -55,6 +67,13 @@ export default function SignupPage() {
       return
     }
 
+    const normalizedPhone = normalizePhone(phone)
+    if (!normalizedPhone) {
+      setError('Numéro de téléphone invalide (ex : 0551 23 45 67). Il sert au salon pour confirmer vos rendez-vous.')
+      setLoading(false)
+      return
+    }
+
     try {
       // Créer le compte
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -62,8 +81,9 @@ export default function SignupPage() {
         password,
         options: {
           data: {
+            ...termsAcceptanceMetadata(),
             full_name: fullName,
-            phone: phone,
+            phone: normalizedPhone,
           }
         }
       })
@@ -94,7 +114,7 @@ export default function SignupPage() {
             .from('profiles')
             .update({
               full_name: fullName,
-              phone: phone,
+              phone: normalizedPhone,
               user_type: userType,
             })
             .eq('id', data.user.id)
@@ -115,7 +135,7 @@ export default function SignupPage() {
               id: data.user.id,
               email: email,
               full_name: fullName,
-              phone: phone,
+              phone: normalizedPhone,
               user_type: userType,
             })
 
@@ -332,10 +352,30 @@ export default function SignupPage() {
 
                 {/* Bouton Google */}
                 <div className="mb-5">
+                  <div className="mb-4">
+                    <TermsCheckbox
+                      checked={acceptedTerms}
+                      onChange={(v) => {
+                        setAcceptedTerms(v)
+                        if (v) {
+                          setTermsError(false)
+                          setError(null)
+                        }
+                      }}
+                      audience={userType === 'professional' ? 'pro' : 'client'}
+                      error={termsError}
+                    />
+                  </div>
                   <GoogleAuthButton
                     userType={userType || 'client'}
                     redirectedFrom={redirectedFrom}
                     onError={(msg) => setError(msg)}
+                    beforeStart={() => {
+                      if (acceptedTerms) return true
+                      setTermsError(true)
+                      setError(TERMS_REQUIRED_MESSAGE)
+                      return false
+                    }}
                   />
                   <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-px bg-gray-200"></div>
@@ -378,10 +418,11 @@ export default function SignupPage() {
 
                 <div>
                   <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-                    Téléphone
+                    Téléphone *
                   </label>
                   <input
                     id="phone"
+                    required
                     type="tel"
                     placeholder="06 12 34 56 78"
                     value={phone}

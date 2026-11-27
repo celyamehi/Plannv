@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { Calendar, Clock, MapPin, Star, User, Filter } from 'lucide-react'
+import { Calendar, Clock, MapPin, Star, User, Filter, Navigation, MessageCircle, CalendarPlus, RotateCcw } from 'lucide-react'
+import { formatTime, isAppointmentPast, googleCalendarLink, directionsLink } from '@/lib/appointment-links'
+import { buildWhatsAppLink } from '@/lib/whatsapp'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { deleteAppointmentAction } from '@/app/actions/appointments'
@@ -67,7 +69,7 @@ export default function AppointmentsPage() {
         .from('appointments')
         .select(`
           *,
-          establishment:establishments(name, address, city, average_rating, slug),
+          establishment:establishments(name, address, city, average_rating, slug, phone, latitude, longitude),
           service:services(name, duration, price),
           staff_member:staff_members(first_name, last_name)
         `)
@@ -144,11 +146,12 @@ export default function AppointmentsPage() {
       return filter === 'cancelled' || filter === 'all'
     }
 
+    const past = isAppointmentPast(apt.appointment_date, apt.start_time)
     switch (filter) {
       case 'upcoming':
-        return aptDate >= today
+        return !past
       case 'past':
-        return aptDate < today && apt.status !== 'cancelled'
+        return past && apt.status !== 'cancelled'
       case 'cancelled':
         return false // Géré plus haut
       default: // 'all'
@@ -173,6 +176,10 @@ export default function AppointmentsPage() {
     }
   }
 
+  // Un rendez-vous passé resté « en attente » n'a jamais été confirmé par le salon
+  const displayStatus = (apt: any) =>
+    apt.status === 'pending' && isAppointmentPast(apt.appointment_date, apt.start_time) ? 'expired' : apt.status
+
   const getStatusText = (status: string) => {
     switch (status) {
       case 'confirmed': return 'Confirmé'
@@ -180,6 +187,7 @@ export default function AppointmentsPage() {
       case 'cancelled': return 'Annulé'
       case 'completed': return 'Terminé'
       case 'no_show': return 'Non présenté'
+      case 'expired': return 'Non confirmé par le salon'
       default: return status
     }
   }
@@ -264,9 +272,9 @@ export default function AppointmentsPage() {
         <div className="space-y-4">
           {filteredAppointments.map((appointment) => (
             <Card key={appointment.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-6">
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center space-x-4 sm:space-x-6">
                     {/* Date et heure */}
                     <div className="text-center">
                       <div className="text-2xl font-bold text-nude-600">
@@ -279,7 +287,7 @@ export default function AppointmentsPage() {
                         })}
                       </div>
                       <div className="text-sm font-medium">
-                        {appointment.start_time}
+                        {formatTime(appointment.start_time)}
                       </div>
                     </div>
 
@@ -287,8 +295,8 @@ export default function AppointmentsPage() {
                     <div className="flex-1">
                       <div className="flex items-center space-x-2 mb-2">
                         <h3 className="font-semibold text-lg">{appointment.service?.name}</h3>
-                        <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(appointment.status)}`}>
-                          {getStatusText(appointment.status)}
+                        <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(displayStatus(appointment))}`}>
+                          {getStatusText(displayStatus(appointment))}
                         </span>
                       </div>
 
@@ -304,27 +312,25 @@ export default function AppointmentsPage() {
                         {appointment.staff_member && (
                           <div className="flex items-center space-x-2">
                             <User className="w-4 h-4" />
-                            <Link
-                              href={`/booking/${appointment.establishment.slug}?service=${appointment.service_id}&appointmentId=${appointment.id}`}
-                              className="text-sm font-medium text-nude-600 hover:underline"
-                            >
-                              Modifier
-                            </Link>
+                            <span>
+                              avec {appointment.staff_member.first_name} {appointment.staff_member.last_name}
+                            </span>
                           </div>
                         )}
 
                         <div className="flex items-center space-x-2">
                           <Clock className="w-4 h-4" />
                           <span>{appointment.service?.duration} min</span>
-                          <span>• {appointment.service?.price}DA</span>
+                          <span>• {appointment.total_price ?? appointment.service?.price} DA</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex flex-col space-y-2">
-                    {(appointment.status === 'pending' || appointment.status === 'confirmed') && (
+                  <div className="flex flex-wrap sm:flex-col gap-2 sm:min-w-[170px]">
+                    {(appointment.status === 'pending' || appointment.status === 'confirmed') &&
+                      !isAppointmentPast(appointment.appointment_date, appointment.start_time) && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -335,7 +341,8 @@ export default function AppointmentsPage() {
                       </Button>
                     )}
 
-                    {appointment.status === 'pending' && (
+                    {appointment.status === 'pending' &&
+                      !isAppointmentPast(appointment.appointment_date, appointment.start_time) && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -369,6 +376,65 @@ export default function AppointmentsPage() {
                         <Star className="w-4 h-4 mr-1" />
                         Laisser un avis
                       </Button>
+                    )}
+
+                    {/* RDV à venir : calendrier, itinéraire, WhatsApp */}
+                    {(appointment.status === 'pending' || appointment.status === 'confirmed') &&
+                      !isAppointmentPast(appointment.appointment_date, appointment.start_time) && (
+                      <>
+                        <a
+                          href={googleCalendarLink({
+                            title: `${appointment.service?.name || 'Rendez-vous'} – ${appointment.establishment?.name || ''}`,
+                            date: appointment.appointment_date,
+                            startTime: appointment.start_time,
+                            endTime: appointment.end_time,
+                            durationMinutes: appointment.service?.duration,
+                            location: [appointment.establishment?.address, appointment.establishment?.city].filter(Boolean).join(', '),
+                            details: 'Réservé sur Kalendo',
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center text-xs font-medium px-3 py-1.5 rounded-md border border-gray-200 hover:bg-gray-50"
+                        >
+                          <CalendarPlus className="w-4 h-4 mr-1" />
+                          Ajouter au calendrier
+                        </a>
+                        {directionsLink(appointment.establishment || {}) && (
+                          <a
+                            href={directionsLink(appointment.establishment || {})!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center text-xs font-medium px-3 py-1.5 rounded-md border border-gray-200 hover:bg-gray-50"
+                          >
+                            <Navigation className="w-4 h-4 mr-1" />
+                            Itinéraire
+                          </a>
+                        )}
+                        {buildWhatsAppLink(appointment.establishment?.phone, `Bonjour, j'ai un rendez-vous le ${new Date(appointment.appointment_date).toLocaleDateString('fr-FR')} à ${formatTime(appointment.start_time)} (${appointment.service?.name || ''}).`) && (
+                          <a
+                            href={buildWhatsAppLink(appointment.establishment?.phone, `Bonjour, j'ai un rendez-vous le ${new Date(appointment.appointment_date).toLocaleDateString('fr-FR')} à ${formatTime(appointment.start_time)} (${appointment.service?.name || ''}).`)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center text-xs font-medium px-3 py-1.5 rounded-md border border-green-200 text-green-700 hover:bg-green-50"
+                          >
+                            <MessageCircle className="w-4 h-4 mr-1" />
+                            WhatsApp salon
+                          </a>
+                        )}
+                      </>
+                    )}
+
+                    {/* RDV passé : réserver à nouveau la même prestation */}
+                    {appointment.status !== 'cancelled' &&
+                      isAppointmentPast(appointment.appointment_date, appointment.start_time) &&
+                      appointment.establishment?.slug && (
+                      <Link
+                        href={`/booking/${appointment.establishment.slug}?service=${appointment.service_id}`}
+                        className="inline-flex items-center justify-center text-xs font-medium px-3 py-1.5 rounded-md bg-nude-600 text-white hover:bg-nude-700"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-1" />
+                        Réserver à nouveau
+                      </Link>
                     )}
                   </div>
                 </div>

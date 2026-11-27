@@ -71,17 +71,6 @@ export default function FavoritesPage() {
         establishment.category?.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
-    const getCategoryIcon = (category: string) => {
-        switch (category?.toLowerCase()) {
-            case 'coiffure': return '✂️'
-            case 'beauté': return '💅'
-            case 'spa': return '🧖'
-            case 'ongles': return '💅'
-            case 'soin': return '🌿'
-            default: return '💇'
-        }
-    }
-
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen">
@@ -146,8 +135,16 @@ export default function FavoritesPage() {
                             <CardHeader className="pb-3">
                                 <div className="flex items-start justify-between">
                                     <div className="flex items-center space-x-3">
-                                        <div className="w-12 h-12 bg-gradient-to-br from-nude-600 to-warm-600 rounded-xl flex items-center justify-center text-white text-xl">
-                                            {getCategoryIcon(establishment.category)}
+                                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-nude-100 flex items-center justify-center text-nude-700 text-lg font-bold flex-shrink-0">
+                                            {establishment.cover_image_url || establishment.gallery?.[0] ? (
+                                                <img
+                                                    src={establishment.cover_image_url || establishment.gallery[0]}
+                                                    alt={establishment.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                establishment.name?.charAt(0)
+                                            )}
                                         </div>
                                         <div>
                                             <CardTitle className="text-lg">{establishment.name}</CardTitle>

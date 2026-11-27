@@ -145,11 +145,11 @@ export default function MultiServiceBooking({
         <div className="flex items-center gap-2 text-gray-600 text-sm mt-1">
           <MapPin className="w-4 h-4" />
           <span>{establishment.address}, {establishment.city}</span>
-          {establishment.average_rating && (
+          {(establishment.average_rating ?? 0) > 0 && (establishment.total_reviews ?? 0) > 0 && (
             <>
               <span className="mx-2">•</span>
               <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-              <span>{establishment.average_rating.toFixed(1)} ({establishment.total_reviews} avis)</span>
+              <span>{Number(establishment.average_rating).toFixed(1)} ({establishment.total_reviews} avis)</span>
             </>
           )}
         </div>

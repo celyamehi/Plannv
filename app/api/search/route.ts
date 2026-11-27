@@ -249,6 +249,8 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   massage: ['spa', 'massage', 'Spa', 'hammam', 'Hammam'],
   coiffeur: ['coiffeur', 'coiffure', 'Coiffeur'],
   coiffure: ['coiffeur', 'coiffure', 'Coiffeur'],
+  medecine_esthetique: ['medecine_esthetique', 'medecine', 'Médecine esthétique', 'Medecine esthetique', 'esthetique_medicale'],
+  medecine: ['medecine_esthetique', 'medecine', 'Médecine esthétique', 'Medecine esthetique', 'esthetique_medicale'],
 }
 
 const FALLBACK_ESTABLISHMENTS: any[] = []
@@ -329,7 +331,7 @@ export async function GET(request: NextRequest) {
         results: [],
         total: 0,
         filters: {
-          categories: ['institut', 'manucure', 'spa', 'barbier', 'coiffeur'],
+          categories: ['institut', 'manucure', 'spa', 'barbier', 'coiffeur', 'medecine_esthetique'],
           cities: []
         }
       })

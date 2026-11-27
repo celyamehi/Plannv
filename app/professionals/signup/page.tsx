@@ -1,5 +1,7 @@
 'use client'
 
+import TermsCheckbox from '../../../components/legal/TermsCheckbox'
+import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '../../../lib/legal'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -94,10 +96,20 @@ export default function ProfessionalSignupPage() {
     { value: 'spa', label: 'Spa' },
     { value: 'barbier', label: 'Barbier' },
     { value: 'coiffeur', label: 'Coiffeur' },
+    { value: 'medecine_esthetique', label: 'Médecine esthétique' },
   ]
+
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [termsError, setTermsError] = useState(false)
 
   const handlePersonalSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      return
+    }
 
     // Validation
     if (personalInfo.password !== personalInfo.confirmPassword) {
@@ -116,6 +128,13 @@ export default function ProfessionalSignupPage() {
 
   const handleEstablishmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Un compte déjà connecté (inscription Google) a accepté les CGU à ce moment-là
+    if (!existingUser && !acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      setStep(1)
+      return
+    }
     setLoading(true)
     setError(null)
 
@@ -132,6 +151,7 @@ export default function ProfessionalSignupPage() {
           password: personalInfo.password,
           options: {
             data: {
+              ...termsAcceptanceMetadata(),
               full_name: personalInfo.fullName,
               phone: personalInfo.phone,
               user_type: 'professional'
@@ -277,10 +297,30 @@ export default function ProfessionalSignupPage() {
 
               {/* Bouton Google pour professionnels */}
               <div className="mb-4">
+                <div className="mb-4">
+                  <TermsCheckbox
+                    checked={acceptedTerms}
+                    onChange={(v) => {
+                      setAcceptedTerms(v)
+                      if (v) {
+                        setTermsError(false)
+                        setError(null)
+                      }
+                    }}
+                    audience="pro"
+                    error={termsError}
+                  />
+                </div>
                 <GoogleAuthButton
                   userType="professional"
                   text="S'inscrire avec Google (Pro)"
                   onError={(msg) => setError(msg)}
+                  beforeStart={() => {
+                    if (acceptedTerms) return true
+                    setTermsError(true)
+                    setError(TERMS_REQUIRED_MESSAGE)
+                    return false
+                  }}
                 />
                 <div className="flex items-center gap-3 my-4">
                   <div className="flex-1 h-px bg-gray-200"></div>

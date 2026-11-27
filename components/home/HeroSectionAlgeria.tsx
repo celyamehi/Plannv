@@ -95,19 +95,17 @@ export default function HeroSectionAlgeria() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
         >
-          <span className="inline-block px-4 py-2 bg-nude-100 text-nude-700 rounded-full text-sm font-medium mb-6">
-            🇩🇿 La 1ère plateforme de réservation beauté en Algérie
-          </span>
+          <p className="text-sm font-semibold uppercase tracking-wider text-nude-700 mb-5">
+            Réservation beauté en ligne · Algérie
+          </p>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 tracking-tight leading-tight">
             Réservez vos rendez-vous beauté{' '}
-            <span className="bg-gradient-to-r from-nude-600 to-warm-500 bg-clip-text text-transparent">
-              partout en Algérie
-            </span>
+            <span className="text-nude-700">partout en Algérie</span>
             <span className="block text-3xl md:text-4xl lg:text-5xl mt-2 text-gray-700">24h/24</span>
           </h1>
           <p className="text-lg md:text-xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
-            Fini les appels et l'attente ! Trouvez votre coiffeur, barbier ou institut de beauté 
-            et réservez en ligne <span className="font-semibold text-nude-600">gratuitement</span>.
+            Coiffeur, barbier, institut, spa ou médecine esthétique : choisissez votre créneau
+            et réservez en ligne, gratuitement. Vous payez sur place.
           </p>
         </motion.div>
 
@@ -118,7 +116,7 @@ export default function HeroSectionAlgeria() {
           transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
           className="max-w-4xl mx-auto"
         >
-          <div className="bg-white/90 backdrop-blur-xl p-3 md:p-4 rounded-3xl shadow-2xl border border-white/50">
+          <div className="bg-white p-3 md:p-4 rounded-2xl shadow-lg border border-gray-200">
             <div className="flex flex-col md:flex-row gap-3">
               {/* Search Input */}
               <div className="flex-1 flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">

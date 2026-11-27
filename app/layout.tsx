@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 }
 
 import AuthRedirectCatch from '@/components/auth/AuthRedirectCatch'
+import CookieNotice from '@/components/legal/CookieNotice'
 
 export default function RootLayout({
   children,
@@ -30,6 +31,7 @@ export default function RootLayout({
       <body className="font-sans antialiased min-h-screen text-gray-800 selection:bg-nude-200 selection:text-nude-900">
         <AuthRedirectCatch />
         {children}
+        <CookieNotice />
       </body>
     </html>
   )

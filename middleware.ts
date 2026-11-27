@@ -39,6 +39,7 @@ const publicPaths = [
   '/mentions-legales',
   '/cgu',
   '/confidentialite',
+  '/cookies',
   '/contact',
   '/faq',
   '/professionals/pricing',

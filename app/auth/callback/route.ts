@@ -1,3 +1,4 @@
+import { termsAcceptanceMetadata } from '@/lib/legal'
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
@@ -12,6 +13,7 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get('code')
   const typeParam = requestUrl.searchParams.get('type') || ''
   const redirectedFrom = requestUrl.searchParams.get('redirectedFrom') || ''
+  const termsAccepted = requestUrl.searchParams.get('terms') === '1'
   
   console.log(`\n🔗 [${timestamp}] AUTH CALLBACK - Début du callback OAuth`)
   console.log(`📍 URL complète: ${request.url}`)
@@ -30,6 +32,12 @@ export async function GET(request: NextRequest) {
     if (data?.user) {
       const user = data.user
       const meta = user.user_metadata || {}
+
+      // Inscription Google : enregistrer l'acceptation des CGU (une seule fois)
+      if (termsAccepted && !meta.terms_accepted_at) {
+        const { error: termsError } = await supabase.auth.updateUser({ data: termsAcceptanceMetadata() })
+        if (termsError) console.error('AUTH CALLBACK - acceptation CGU non enregistrée:', termsError.message)
+      }
 
       console.log(`👤 AUTH CALLBACK - Utilisateur connecté:`, {
         id: user.id,

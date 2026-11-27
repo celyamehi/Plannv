@@ -1,4 +1,5 @@
 'use client'
+import SiteFooter from '@/components/layout/SiteFooter'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -10,6 +11,15 @@ import { Button } from '../../components/ui/button'
 import MainHeader from '../../components/layout/MainHeader'
 import ClientSidebar from '../../components/layout/ClientSidebar'
 import RatingStats from '@/components/establishments/RatingStats'
+import { getDisplayRating, isStarFilled } from '@/lib/rating'
+import dynamic from 'next/dynamic'
+import { useMemo } from 'react'
+import type { MapMarker } from '@/components/maps/MapView'
+
+const MapView = dynamic(() => import('@/components/maps/MapView'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full rounded-2xl bg-gray-100 animate-pulse" />,
+})
 
 interface SearchResult {
   id: string
@@ -45,6 +55,7 @@ const CATEGORIES = [
   { value: 'spa', label: 'Spa' },
   { value: 'barbier', label: 'Barbier' },
   { value: 'coiffeur', label: 'Coiffeur' },
+  { value: 'medecine_esthetique', label: 'Médecine esthétique' },
 ]
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -59,6 +70,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   barber: 'Barbier',
   coiffeur: 'Coiffeur',
   coiffure: 'Coiffeur',
+  medecine_esthetique: 'Médecine esthétique',
+  medecine: 'Médecine esthétique',
 }
 
 const SORT_OPTIONS = [
@@ -79,6 +92,9 @@ export default function SearchPage() {
   const searchParams = useSearchParams()
   
   // États de recherche
+  // Carte des salons (comme Google Maps) : survol d'un salon = marqueur mis en avant
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [showMapMobile, setShowMapMobile] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [cityQuery, setCityQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
@@ -124,7 +140,9 @@ export default function SearchPage() {
           'barbier': 'barbier',
           'barber': 'barbier',
           'coiffeur': 'coiffeur',
-          'coiffure': 'coiffeur'
+          'coiffure': 'coiffeur',
+          'medecine_esthetique': 'medecine_esthetique',
+          'medecine': 'medecine_esthetique'
         }
         setSelectedCategory(categoryMap[categoryParam.toLowerCase()] || categoryParam)
       }
@@ -272,6 +290,21 @@ export default function SearchPage() {
   }
 
   // Contenu de recherche
+  const mapMarkers: MapMarker[] = useMemo(
+    () =>
+      results
+        .filter(e => e.latitude != null && e.longitude != null)
+        .map(e => ({
+          id: e.id,
+          lat: Number(e.latitude),
+          lng: Number(e.longitude),
+          title: e.name,
+          subtitle: e.address ? `${e.address}, ${e.city}` : e.city,
+          href: `/establishments/${e.slug}`,
+        })),
+    [results]
+  )
+
   const searchContent = (
     <>
       {/* En-tête avec compteur */}
@@ -441,10 +474,22 @@ export default function SearchPage() {
         </div>
       </section>
 
-      {/* Résultats */}
+      {/* Résultats + carte */}
+      <div className="flex justify-end lg:hidden mb-3">
+        <button
+          type="button"
+          onClick={() => setShowMapMobile(v => !v)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold shadow"
+        >
+          <MapPin className="w-4 h-4" />
+          {showMapMobile ? 'Voir la liste' : 'Voir la carte'}
+        </button>
+      </div>
+      <div className="flex flex-col lg:flex-row gap-6">
+      <div className={`lg:w-3/5 ${showMapMobile ? 'hidden lg:block' : ''}`}>
       {loading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+        <div className="grid md:grid-cols-2 gap-6">
+          {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="animate-pulse">
               <div className="h-48 bg-gray-200 rounded-t-lg"></div>
               <CardContent className="p-6">
@@ -467,22 +512,23 @@ export default function SearchPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 gap-6">
           {results.map((establishment) => {
             const galleryImages = Array.isArray(establishment.gallery) ? establishment.gallery : []
             const coverImage =
               establishment.cover_image_url ||
-              (galleryImages.length > 0 ? galleryImages[0] : null) ||
-              establishment.logo_url
+              (galleryImages.length > 0 ? galleryImages[0] : null)
 
             const categoryLabel = CATEGORY_LABELS[establishment.category?.toLowerCase()] || establishment.category || 'Esthétique'
-            const displayRating = establishment.average_rating ? establishment.average_rating.toFixed(1) : '5.0'
+            const rating = getDisplayRating(establishment.average_rating, establishment.total_reviews)
             const displayAddress = establishment.address ? `${establishment.address}, ${establishment.city}` : establishment.city
 
             return (
               <Link
                 key={establishment.id}
                 href={`/establishments/${establishment.slug}`}
+                onMouseEnter={() => setHoveredId(establishment.id)}
+                onMouseLeave={() => setHoveredId(null)}
                 className="group block bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-[0_16px_36px_rgba(154,115,86,0.12)] hover:border-nude-300 hover:-translate-y-1.5 transition-all duration-300 h-full flex flex-col justify-between cursor-pointer"
               >
                 {/* Photo de couverture */}
@@ -529,17 +575,21 @@ export default function SearchPage() {
 
                     {/* Étoiles & Note */}
                     <div className="flex items-center gap-1.5 mb-4">
-                      <div className="flex items-center text-amber-400">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                        ))}
-                      </div>
-                      <span className="text-xs font-bold text-gray-900 ml-1">
-                        {displayRating}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        ({establishment.total_reviews || 0})
-                      </span>
+                      {rating.isNew ? (
+                        <span className="px-2 py-0.5 rounded-full bg-nude-100 text-nude-700 text-xs font-semibold">
+                          Nouveau
+                        </span>
+                      ) : (
+                        <>
+                          <div className="flex items-center text-amber-400">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star key={s} className={`w-4 h-4 ${isStarFilled(s, rating.value) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
+                            ))}
+                          </div>
+                          <span className="text-xs font-bold text-gray-900 ml-1">{rating.label}</span>
+                          <span className="text-xs text-gray-400">({rating.count})</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -560,6 +610,20 @@ export default function SearchPage() {
           })}
         </div>
       )}
+      </div>
+
+      {/* Carte (collante sur ordinateur, sur demande sur téléphone) */}
+      <div className={`lg:w-2/5 ${showMapMobile ? 'block' : 'hidden lg:block'}`}>
+        <div className="lg:sticky lg:top-24 h-[70vh] lg:h-[calc(100vh-8rem)]">
+          <MapView markers={mapMarkers} highlightedId={hoveredId} />
+        </div>
+        {!loading && results.length > 0 && mapMarkers.length < results.length && (
+          <p className="text-xs text-gray-500 mt-2">
+            {results.length - mapMarkers.length} salon(s) n&apos;ont pas encore placé leur adresse sur la carte.
+          </p>
+        )}
+      </div>
+      </div>
     </>
   )
 
@@ -588,6 +652,7 @@ export default function SearchPage() {
       <main className="container mx-auto px-4 py-8 pt-24">
         {searchContent}
       </main>
+      <SiteFooter />
     </div>
   )
 }

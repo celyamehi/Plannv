@@ -209,82 +209,10 @@ export default function CashRegisterPage() {
       console.log('✅ Collaborateurs trouvés:', data?.length || 0)
       console.log('📋 Liste des collaborateurs:', data)
       
-      // Si aucun collaborateur n'existe, en créer quelques-uns pour démonstration
-      if ((!data || data.length === 0) && estId) {
-        console.log('📝 Aucun collaborateur trouvé, création de collaborateurs de démonstration...')
-        await createDemoStaffMembers(estId)
-        
-        // Recharger après création
-        const { data: newData, error: newError } = await supabase
-          .from('staff_members')
-          .select('*')
-          .eq('establishment_id', estId)
-          .eq('is_active', true)
-          .order('first_name', { ascending: true })
-          
-        if (!newError) {
-          console.log('✅ Nouveaux collaborateurs créés:', newData?.length || 0)
-          setStaffMembers(newData || [])
-        }
-      } else {
-        setStaffMembers(data || [])
-      }
+      // Ne jamais créer d'équipe fictive : la pro ajoute elle-même ses collaboratrices
+      setStaffMembers(data || [])
     } catch (error) {
       console.error('❌ Erreur chargement personnel:', error)
-    }
-  }
-
-  const createDemoStaffMembers = async (estId: string) => {
-    try {
-      const demoStaff = [
-        {
-          establishment_id: estId,
-          first_name: 'Jean',
-          last_name: 'Dupont',
-          email: 'jean.dupont@example.com',
-          phone: '0123456789',
-          title: 'Coiffeur senior',
-          specialties: ['Coupe', 'Coloration'],
-          is_active: true,
-          can_book_online: true
-        },
-        {
-          establishment_id: estId,
-          first_name: 'Marie',
-          last_name: 'Martin',
-          email: 'marie.martin@example.com',
-          phone: '0234567890',
-          title: 'Esthéticienne',
-          specialties: ['Soins du visage', 'Manucure'],
-          is_active: true,
-          can_book_online: true
-        },
-        {
-          establishment_id: estId,
-          first_name: 'Pierre',
-          last_name: 'Durand',
-          email: 'pierre.durand@example.com',
-          phone: '0345678901',
-          title: 'Barbier',
-          specialties: ['Barbe', 'Coupe homme'],
-          is_active: true,
-          can_book_online: true
-        }
-      ]
-
-      for (const staff of demoStaff) {
-        const { error } = await supabase
-          .from('staff_members')
-          .insert(staff)
-        
-        if (error) {
-          console.error('❌ Erreur création collaborateur:', error)
-        } else {
-          console.log('✅ Collaborateur créé:', staff.first_name, staff.last_name)
-        }
-      }
-    } catch (error) {
-      console.error('❌ Erreur création collaborateurs de démo:', error)
     }
   }
 

@@ -10,6 +10,8 @@ interface GoogleAuthButtonProps {
   text?: string
   className?: string
   onError?: (errorMessage: string) => void
+  /** Appelé avant la connexion Google ; renvoyer false pour l'annuler (ex : CGU non acceptées) */
+  beforeStart?: () => boolean
 }
 
 export default function GoogleAuthButton({
@@ -17,16 +19,18 @@ export default function GoogleAuthButton({
   redirectedFrom = '',
   text,
   className = '',
-  onError
+  onError,
+  beforeStart,
 }: GoogleAuthButtonProps) {
   const [loading, setLoading] = useState(false)
 
   const handleGoogleSignIn = async () => {
+    if (beforeStart && !beforeStart()) return
     setLoading(true)
     try {
       const redirectUrl = `${window.location.origin}/auth/callback?type=${userType}${
         redirectedFrom ? `&redirectedFrom=${encodeURIComponent(redirectedFrom)}` : ''
-      }`
+      }${beforeStart ? '&terms=1' : ''}`
 
       console.log('🌐 Google OAuth Redirect URL:', redirectUrl)
 

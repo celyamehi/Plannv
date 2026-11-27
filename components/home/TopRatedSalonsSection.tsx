@@ -4,9 +4,9 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { motion } from "framer-motion"
-import { Star, MapPin, Sparkles, CheckCircle2, ArrowRight, Calendar } from "lucide-react"
+import { Star, MapPin, CheckCircle2, ArrowRight, Calendar } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
-import AuroraMeshBackground from "@/components/ui/AuroraMeshBackground"
+import { getDisplayRating, isStarFilled } from "@/lib/rating"
 
 interface SalonItem {
   id: string
@@ -75,7 +75,7 @@ export default function TopRatedSalonsSection() {
             category: e.category || "Beauté",
             city: e.city || "Algérie",
             address: e.address || "",
-            average_rating: e.average_rating || 5.0,
+            average_rating: Number(e.average_rating) || 0,
             total_reviews: e.total_reviews || 0,
             cover_image_url:
               e.cover_image_url ||
@@ -112,9 +112,7 @@ export default function TopRatedSalonsSection() {
   }
 
   return (
-    <section className="relative py-24 bg-gradient-to-b from-gray-50/80 via-white to-gray-50/80 border-t border-gray-100 overflow-hidden">
-      {/* Animated Aurora Mesh Background */}
-      <AuroraMeshBackground variant="salons" opacity="opacity-75" showGrid={true} />
+    <section className="relative py-24 bg-gray-50 border-t border-gray-100">
 
       <div className="container mx-auto px-4 max-w-7xl relative z-10">
         {/* Section Header */}
@@ -125,16 +123,13 @@ export default function TopRatedSalonsSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-14"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-nude-100/90 backdrop-blur-sm text-nude-800 text-xs font-semibold mb-3 border border-nude-200/60 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-nude-700" />
-            <span>Ils nous font confiance • Sélection d'excellence en Algérie</span>
-          </div>
+          <p className="text-sm font-semibold uppercase tracking-wider text-nude-700 mb-3">Salons</p>
 
           <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
             Les salons les mieux notés
           </h2>
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-            Découvrez les établissements plébiscités par nos clientes pour la qualité de leurs prestations et leur accueil
+            Les établissements les mieux notés par les clientes Kalendo
           </p>
         </motion.div>
 
@@ -151,7 +146,7 @@ export default function TopRatedSalonsSection() {
             >
               <Link
                 href={`/establishments/${salon.slug}`}
-                className="group block bg-white/90 backdrop-blur-xl rounded-3xl overflow-hidden border border-white/80 shadow-md hover:shadow-2xl hover:border-nude-300 transition-all duration-300 h-full flex flex-col justify-between focus:outline-none"
+                className="group block bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-lg hover:border-nude-300 transition-all duration-300 h-full flex flex-col justify-between focus:outline-none"
               >
                 <div>
                   {/* Photo de couverture */}
@@ -173,9 +168,15 @@ export default function TopRatedSalonsSection() {
 
                     {/* Rating badge */}
                     <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-semibold text-white flex items-center gap-1 shadow-sm">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                      <span>{salon.average_rating ? salon.average_rating.toFixed(1) : "5.0"}</span>
-                      <span className="text-white/70 text-[10px]">({salon.total_reviews})</span>
+                      {getDisplayRating(salon.average_rating, salon.total_reviews).isNew ? (
+                        <span>Nouveau</span>
+                      ) : (
+                        <>
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                          <span>{getDisplayRating(salon.average_rating, salon.total_reviews).label}</span>
+                          <span className="text-white/70 text-[10px]">({salon.total_reviews})</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -200,17 +201,22 @@ export default function TopRatedSalonsSection() {
 
                       {/* Étoiles & Note */}
                       <div className="flex items-center gap-1.5 mb-4">
-                        <div className="flex items-center text-amber-400">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                          ))}
-                        </div>
-                        <span className="text-xs font-bold text-gray-900 ml-1">
-                          {salon.average_rating ? salon.average_rating.toFixed(1) : "5.0"}
-                        </span>
-                        <span className="text-xs text-gray-400">
-                          ({salon.total_reviews || 0})
-                        </span>
+                        {(() => {
+                          const r = getDisplayRating(salon.average_rating, salon.total_reviews)
+                          return r.isNew ? (
+                            <span className="px-2 py-0.5 rounded-full bg-nude-100 text-nude-700 text-xs font-semibold">Nouveau</span>
+                          ) : (
+                            <>
+                              <div className="flex items-center text-amber-400">
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                  <Star key={s} className={`w-4 h-4 ${isStarFilled(s, r.value) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
+                                ))}
+                              </div>
+                              <span className="text-xs font-bold text-gray-900 ml-1">{r.label}</span>
+                              <span className="text-xs text-gray-400">({r.count})</span>
+                            </>
+                          )
+                        })()}
                       </div>
                     </div>
 

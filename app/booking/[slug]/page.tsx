@@ -10,13 +10,16 @@ import BookingConfirmationStep from '@/components/booking/BookingConfirmationSte
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { normalizePhone } from '@/lib/phone'
+import { isPromoActive, effectivePrice } from '@/lib/promo'
 import { ArrowLeft, Check } from 'lucide-react'
 
 interface Service {
   id: string
   name: string
   duration: number
-  price: number
+  price: number // prix réellement payé (promo incluse)
+  original_price?: number // prix normal si la prestation est en promo
 }
 
 interface StaffMember {
@@ -44,6 +47,9 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
   const [step, setStep] = useState(1)
   const [showAuthStep, setShowAuthStep] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  // Téléphone de la cliente connectée (nécessaire pour l'appel / le rappel WhatsApp du salon)
+  const [profilePhone, setProfilePhone] = useState<string | null>(null)
+  const [phoneInput, setPhoneInput] = useState('')
   const [editingAppointmentId, setEditingAppointmentId] = useState<string | null>(null)
   
   // État pour les prestations multiples
@@ -104,9 +110,12 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
               const formattedStartTime = `${startHour.toString().padStart(2, '0')}:${startMinute.toString().padStart(2, '0')}:00`
               const formattedEndTime = `${endHour.toString().padStart(2, '0')}:${endMinute.toString().padStart(2, '0')}:00`
 
+              const { data: me } = await supabase.from('profiles').select('phone').eq('id', session.user.id).single()
+
               const appointmentData = {
                 establishment_id: pendingBooking.establishmentId,
                 client_id: session.user.id,
+                guest_phone: normalizePhone(me?.phone),
                 staff_member_id: pendingBooking.staffId,
                 service_id: pendingBooking.serviceId,
                 appointment_date: appointmentDate,
@@ -168,6 +177,10 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
       // Vérifier si l'utilisateur est connecté
       const { data: { session } } = await supabase.auth.getSession()
       setIsLoggedIn(!!session)
+      if (session) {
+        const { data: me } = await supabase.from('profiles').select('phone').eq('id', session.user.id).single()
+        setProfilePhone(normalizePhone(me?.phone))
+      }
 
       // Récupérer l'établissement
       const { data: estData } = await supabase
@@ -186,7 +199,12 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
           .eq('establishment_id', estData.id)
           .eq('is_active', true)
 
-        setServices(servicesData || [])
+        // Appliquer les promos actives : `price` devient le prix payé, l'ancien prix est gardé pour l'affichage
+        setServices(
+          (servicesData || []).map((s: any) =>
+            isPromoActive(s) ? { ...s, price: effectivePrice(s), original_price: Number(s.price) } : s
+          )
+        )
 
         // Récupérer les collaborateurs
         const { data: staffData } = await supabase
@@ -285,6 +303,22 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
       return
     }
 
+    // Sans numéro, le salon ne peut ni appeler ni envoyer de rappel WhatsApp
+    let clientPhone = profilePhone
+    if (!clientPhone) {
+      clientPhone = normalizePhone(phoneInput)
+      if (!clientPhone) {
+        alert("Merci d'indiquer un numéro de téléphone valide (ex : 0551 23 45 67) pour que le salon puisse vous joindre.")
+        return
+      }
+      const { error: phoneError } = await supabase
+        .from('profiles')
+        .update({ phone: clientPhone, updated_at: new Date().toISOString() })
+        .eq('id', session.user.id)
+      if (phoneError) console.warn('Téléphone non enregistré sur le profil:', phoneError.message)
+      else setProfilePhone(clientPhone)
+    }
+
     setBooking(true)
 
     try {
@@ -307,6 +341,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
       const appointmentData = {
         establishment_id: establishment.id,
         client_id: session.user.id,
+        guest_phone: clientPhone,
         staff_member_id: selectedStaff.id,
         service_id: selectedService,
         appointment_date: appointmentDate,
@@ -367,7 +402,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
 
   const selectedServiceData = services.find(s => s.id === selectedService)
   const galleryImages = Array.isArray(establishment?.gallery) ? establishment?.gallery : []
-  const heroImage = establishment?.cover_image_url || galleryImages[0] || establishment?.logo_url
+  const heroImage = establishment?.cover_image_url || galleryImages[0]
 
   // Utiliser directement les prestations sélectionnées
   const currentPrestations = selectedPrestations
@@ -449,16 +484,8 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
           <h1 className="text-3xl font-bold mb-2">Réserver un rendez-vous</h1>
+          {/* Les logos ont été supprimés : on n'affiche plus de vignette ici, la photo du salon est juste en dessous */}
           <div className="flex items-center gap-4 mb-8">
-            {(establishment?.logo_url || (establishment?.gallery && establishment.gallery[0])) && (
-              <div className="w-14 h-14 rounded-xl overflow-hidden border border-nude-200 shadow-xs">
-                <img
-                  src={establishment.logo_url || establishment.gallery[0]}
-                  alt={`Photo ${establishment.name}`}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
             <div>
               <p className="text-gray-600">{establishment?.name}</p>
               {establishment?.city && (
@@ -478,24 +505,28 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
           )}
 
           {/* Progress Steps */}
-          <div className="flex items-center justify-center mb-12">
-            {[1, 2, 3].map((s) => (
-              <div key={s} className="flex items-center">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                    step >= s
-                      ? 'bg-gradient-to-r from-nude-600 to-warm-600 text-white'
-                      : 'bg-gray-200 text-gray-500'
-                  }`}
-                >
-                  {step > s ? <Check className="w-5 h-5" /> : s}
-                </div>
-                {s < 3 && (
+          <div className="flex items-start justify-center mb-10">
+            {[
+              { n: 1, label: 'Prestation' },
+              { n: 2, label: 'Collaboratrice' },
+              { n: 3, label: 'Date & heure' },
+            ].map(({ n, label }) => (
+              <div key={n} className="flex items-start">
+                <div className="flex flex-col items-center w-20 sm:w-28">
                   <div
-                    className={`w-24 h-1 mx-2 ${
-                      step > s ? 'bg-gradient-to-r from-nude-600 to-warm-600' : 'bg-gray-200'
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+                      step >= n ? 'bg-nude-700 text-white' : 'bg-gray-200 text-gray-500'
                     }`}
-                  ></div>
+                    aria-label={`Étape ${n}${step > n ? ' (terminée)' : ''}`}
+                  >
+                    {step > n ? <Check className="w-5 h-5" /> : n}
+                  </div>
+                  <span className={`mt-2 text-xs text-center ${step >= n ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>
+                    {label}
+                  </span>
+                </div>
+                {n < 3 && (
+                  <div className={`w-6 sm:w-16 h-1 mt-5 ${step > n ? 'bg-nude-700' : 'bg-gray-200'}`}></div>
                 )}
               </div>
             ))}
@@ -554,8 +585,11 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
                               {service.duration} min
                             </p>
                           </div>
-                          <span className="text-lg font-bold text-nude-600">
-                            {service.price}DA
+                          <span className="text-right">
+                            <span className="block text-lg font-bold text-nude-600">{service.price} DA</span>
+                            {service.original_price && (
+                              <span className="block text-xs text-gray-400 line-through">{service.original_price} DA</span>
+                            )}
                           </span>
                         </div>
                       </div>
@@ -706,6 +740,24 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
                         rows={4}
                       />
                     </div>
+
+                    {isLoggedIn && !profilePhone && (
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          Votre numéro de téléphone *
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="0551 23 45 67"
+                          value={phoneInput}
+                          onChange={(e) => setPhoneInput(e.target.value)}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          Le salon l&apos;utilise pour confirmer et vous envoyer un rappel WhatsApp.
+                        </p>
+                      </div>
+                    )}
 
                     <div className="flex space-x-4">
                       <Button

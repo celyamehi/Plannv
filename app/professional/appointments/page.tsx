@@ -7,6 +7,7 @@ import { supabase } from '../../../lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
 import ProSidebar from '../../../components/layout/ProSidebar'
+import { buildReminderMessage, buildWhatsAppLink } from '../../../lib/whatsapp'
 import {
   Calendar,
   Clock,
@@ -19,6 +20,7 @@ import {
   ChevronDown,
   Phone,
   PhoneOff,
+  MessageCircle,
   Check,
   Scissors,
   User,
@@ -41,7 +43,17 @@ interface Appointment {
   appointment_date: string
   start_time: string
   end_time?: string
-  status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+  status:
+    | 'pending'
+    | 'confirmed'
+    | 'cancelled'
+    | 'completed'
+    | 'calling'
+    | 'call_confirmed'
+    | 'call_no_response'
+    | 'call_cancelled'
+    | 'paid'
+    | 'partial_paid'
   client_notes?: string
   services?: { name: string; duration: number; price: number }
   staff_members?: { first_name: string; last_name: string }
@@ -153,7 +165,7 @@ function ProAppointmentsContent() {
 
   const [loading, setLoading] = useState(true)
   const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [selectedDate, setSelectedDate] = useState<string | null>(new Date().toISOString().split('T')[0])
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterStaff, setFilterStaff] = useState<string>('all')
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
@@ -170,6 +182,7 @@ function ProAppointmentsContent() {
   const [isEditMode, setIsEditMode] = useState(false)
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null)
   const [establishmentId, setEstablishmentId] = useState<string | null>(null)
+  const [establishmentName, setEstablishmentName] = useState<string | null>(null)
 
   useEffect(() => {
     if (viewParam === 'planning') {
@@ -236,13 +249,14 @@ function ProAppointmentsContent() {
 
       const { data: establishment } = await supabase
         .from('establishments')
-        .select('id')
+        .select('id, name')
         .eq('owner_id', session.user.id)
         .single()
 
       if (!establishment) return
 
       setEstablishmentId(establishment.id)
+      setEstablishmentName(establishment.name ?? null)
 
       const { data: servicesData } = await supabase
         .from('services')
@@ -316,7 +330,27 @@ function ProAppointmentsContent() {
       }
       console.log('✅ RDV chargés:', data)
       console.log('Nombre de RDV:', data?.length || 0)
-      setAppointments(data || [])
+
+      // Récupérer nom + téléphone des clientes inscrites (réservations en ligne)
+      // pour pouvoir les appeler ou leur envoyer un rappel WhatsApp.
+      let enriched: Appointment[] = data || []
+      const clientIds = Array.from(new Set(enriched.map(a => a.client_id).filter((id): id is string => !!id)))
+      if (clientIds.length > 0) {
+        const { data: clientProfiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, full_name, phone')
+          .in('id', clientIds)
+        if (profilesError) {
+          console.warn('Profils clients non chargés:', profilesError.message)
+        } else if (clientProfiles) {
+          const byId = new Map(clientProfiles.map(p => [p.id, p]))
+          enriched = enriched.map(a => {
+            const p = a.client_id ? byId.get(a.client_id) : undefined
+            return p ? { ...a, profiles: { full_name: p.full_name, phone: p.phone } } : a
+          })
+        }
+      }
+      setAppointments(enriched)
     } catch (error) {
       console.error('❌ Erreur:', error)
     }
@@ -565,6 +599,9 @@ function ProAppointmentsContent() {
         }
       }
 
+      // Prix du service choisi (utilisé pour la création, la modification et les messages)
+      const totalPrice = service?.price || 0
+
       if (isEditMode && editingAppointment) {
         // Mode édition : mettre à jour le RDV existant
         const { error: updateError } = await supabase
@@ -578,7 +615,7 @@ function ProAppointmentsContent() {
             start_time: newAppointmentData.start_time,
             end_time: endTime,
             client_notes: newAppointmentData.client_notes,
-            total_price: service?.price || 0 // Mettre à jour le prix avec le service actuel
+            total_price: totalPrice // Mettre à jour le prix avec le service actuel
           })
           .eq('id', editingAppointment.id)
 
@@ -589,7 +626,6 @@ function ProAppointmentsContent() {
 
       if (!isEditMode) {
         // Mode création (code existant)
-        const totalPrice = service?.price || 0
         let appointmentStatus = 'pending'
 
         // Créer le RDV avec les infos du client invité
@@ -645,7 +681,7 @@ function ProAppointmentsContent() {
           if (transactionError) throw transactionError
 
           // Mettre à jour le statut du RDV
-          if (paymentOption !== 'none' && paymentAmount > 0) {
+          if (paymentAmount > 0) {
             await supabase
               .from('appointments')
               .update({ status: appointmentStatus })
@@ -742,6 +778,26 @@ function ProAppointmentsContent() {
 
   const getClientName = (appointment: Appointment) => {
     return appointment.guest_name || appointment.profiles?.full_name || 'Client'
+  };
+
+  const getClientPhone = (appointment: Appointment) => {
+    return appointment.guest_phone || appointment.profiles?.phone || null
+  };
+
+  const sendWhatsAppReminder = (appointment: Appointment) => {
+    const message = buildReminderMessage({
+      clientName: getClientName(appointment),
+      establishmentName,
+      serviceName: appointment.services?.name,
+      appointmentDate: appointment.appointment_date,
+      startTime: appointment.start_time,
+    })
+    const link = buildWhatsAppLink(getClientPhone(appointment), message)
+    if (!link) {
+      alert('Numéro de téléphone du client manquant ou invalide')
+      return
+    }
+    window.open(link, '_blank', 'noopener,noreferrer')
   };
 
   const servicesByCategory = allServices.reduce((acc, service) => {
@@ -1409,18 +1465,28 @@ function ProAppointmentsContent() {
               </div>
               <div className="p-6 space-y-4">
                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(selectedAppointment.status)}`}>{getStatusLabel(selectedAppointment.status)}</span>
-                <div><p className="text-sm text-gray-500">Client</p><p className="font-semibold text-lg">{getClientName(selectedAppointment)}</p>{selectedAppointment.guest_phone && <p className="text-sm text-gray-600">{selectedAppointment.guest_phone}</p>}</div>
+                <div><p className="text-sm text-gray-500">Client</p><p className="font-semibold text-lg">{getClientName(selectedAppointment)}</p>{getClientPhone(selectedAppointment) && <p className="text-sm text-gray-600">{getClientPhone(selectedAppointment)}</p>}</div>
                 <div><p className="text-sm text-gray-500">Service</p><p className="font-semibold">{selectedAppointment.services?.name}</p></div>
                 <div><p className="text-sm text-gray-500">Collaborateur</p><p className="font-semibold">{selectedAppointment.staff_members?.first_name} {selectedAppointment.staff_members?.last_name}</p></div>
                 <div><p className="text-sm text-gray-500">Date</p><p className="font-semibold">{new Date(selectedAppointment.appointment_date).toLocaleDateString('fr-FR')} à {selectedAppointment.start_time}</p></div>
+                {['pending', 'confirmed', 'call_confirmed'].includes(selectedAppointment.status) && getClientPhone(selectedAppointment) && (
+                  <Button
+                    onClick={() => sendWhatsAppReminder(selectedAppointment)}
+                    className="w-full bg-[#25D366] hover:bg-[#1ebe5b] text-white"
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    Envoyer un rappel WhatsApp
+                  </Button>
+                )}
                 <div className="flex space-x-2 pt-4">
                   {/* Boutons d'appel */}
                   {(selectedAppointment.status === 'pending' || selectedAppointment.status === 'confirmed') && (
                     <Button
                       onClick={() => {
                         // Lancer un appel téléphonique
-                        if (selectedAppointment.guest_phone) {
-                          window.open(`tel:${selectedAppointment.guest_phone}`, '_self');
+                        const phone = getClientPhone(selectedAppointment);
+                        if (phone) {
+                          window.open(`tel:${phone}`, '_self');
                           updateAppointmentStatus(selectedAppointment.id, 'calling');
                         } else {
                           alert('Numéro de téléphone non disponible');

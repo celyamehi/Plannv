@@ -21,9 +21,9 @@ const liensRapides = [
   { label: "Spa à Constantine", href: "/search?category=spa&ville=Constantine" },
   { label: "Manucure à Annaba", href: "/search?category=manucure&ville=Annaba" },
   { label: "Institut à Sétif", href: "/search?category=institut&ville=Sétif" },
-  { label: "Barbier à Blida", href: "/search?category=barbier&ville=Blida" },
   { label: "Spa à Béjaïa", href: "/search?category=spa&ville=Béjaïa" },
   { label: "Manucure à Tizi Ouzou", href: "/search?category=manucure&ville=Tizi Ouzou" },
+  { label: "Médecine esthétique à Alger", href: "/search?category=medecine_esthetique&ville=Alger" },
 ]
 
 export default function VillesSection() {

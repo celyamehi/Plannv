@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/layout/SiteFooter'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -92,6 +93,7 @@ export default async function EstablishmentPage({ params }: PageProps) {
       <div className="pt-20">
         {detailContent}
       </div>
+      <SiteFooter />
     </div>
   )
 }

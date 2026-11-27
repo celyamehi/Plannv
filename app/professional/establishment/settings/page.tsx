@@ -13,6 +13,7 @@ import { ImageUploader } from '@/components/ui/ImageUploader'
 import { toast } from 'sonner'
 import ProSidebar from '@/components/layout/ProSidebar'
 import LocationPicker from '@/components/ui/LocationPicker'
+import { normalizePhone } from '@/lib/phone'
 
 export default function EstablishmentSettings() {
   const [loading, setLoading] = useState(true)
@@ -74,6 +75,16 @@ export default function EstablishmentSettings() {
     e.preventDefault()
     if (!establishment) return
 
+    // Le téléphone est affiché aux clientes : on refuse un numéro invalide
+    let phone: string | null = null
+    if (establishment.phone && establishment.phone.trim()) {
+      phone = normalizePhone(establishment.phone)
+      if (!phone) {
+        toast.error('Numéro de téléphone invalide. Exemple : 0551 23 45 67 ou +213 551 23 45 67')
+        return
+      }
+    }
+
     try {
       setSaving(true)
       
@@ -87,7 +98,7 @@ export default function EstablishmentSettings() {
           postal_code: establishment.postal_code,
           latitude: establishment.latitude,
           longitude: establishment.longitude,
-          phone: establishment.phone,
+          phone,
           email: establishment.email,
           website: establishment.website,
           cover_image_url: establishment.cover_image_url,
@@ -98,6 +109,7 @@ export default function EstablishmentSettings() {
 
       if (error) throw error
 
+      setEstablishment({ ...establishment, phone })
       toast.success('Paramètres enregistrés avec succès')
     } catch (error) {
       console.error('Error updating establishment:', error)
@@ -261,9 +273,15 @@ export default function EstablishmentSettings() {
                       <Input
                         id="phone"
                         type="tel"
+                        placeholder="0551 23 45 67"
                         value={establishment.phone || ''}
                         onChange={(e) => setEstablishment({ ...establishment, phone: e.target.value })}
                       />
+                      {establishment.phone && establishment.phone.trim() && !normalizePhone(establishment.phone) && (
+                        <p className="text-xs text-red-600">
+                          Numéro invalide. Format attendu : 05/06/07 + 8 chiffres, ou +213…
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="website">Site web</Label>

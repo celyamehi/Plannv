@@ -1,8 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Navigation, MapPin, Loader2, CheckCircle2, ExternalLink, RotateCcw } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import dynamic from 'next/dynamic'
+import { Navigation, MapPin, Loader2, CheckCircle2, ExternalLink, RotateCcw, Search } from 'lucide-react'
 import algerianCities from '@/data/algerian-cities.json'
+import { searchAddress, reverseGeocode, type GeoResult } from '@/lib/geocode'
+
+const MapView = dynamic(() => import('@/components/maps/MapView'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full min-h-[260px] rounded-2xl bg-gray-100 animate-pulse" />,
+})
 
 export interface LocationData {
   address: string
@@ -56,6 +63,82 @@ export default function LocationPicker({
   const [gettingGps, setGettingGps] = useState<boolean>(false)
   const [gpsSuccess, setGpsSuccess] = useState<string | null>(null)
   const [gpsError, setGpsError] = useState<string | null>(null)
+
+  // Recherche d'adresse (autocomplétion)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<GeoResult[]>([])
+  const [searching, setSearching] = useState(false)
+  const [showResults, setShowResults] = useState(false)
+  const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (query.trim().length < 3) {
+      setResults([])
+      return
+    }
+    const t = setTimeout(async () => {
+      abortRef.current?.abort()
+      const ctrl = new AbortController()
+      abortRef.current = ctrl
+      setSearching(true)
+      try {
+        setResults(await searchAddress(query, ctrl.signal))
+        setShowResults(true)
+      } catch (e: any) {
+        if (e?.name !== 'AbortError') setResults([])
+      } finally {
+        setSearching(false)
+      }
+    }, 350)
+    return () => clearTimeout(t)
+  }, [query])
+
+  // Applique un lieu trouvé (recherche, clic sur la carte, GPS) à tous les champs
+  const applyPlace = (place: Omit<GeoResult, 'label'>) => {
+    const newWilaya = place.wilaya || wilaya
+    const wilayaObj = algerianCities.find(w => w.wilaya === newWilaya)
+    const inList = !!wilayaObj?.communes.includes(place.city)
+    const newCity = place.city || city
+    setWilaya(newWilaya)
+    setCity(newCity)
+    setIsCustomCity(!!place.city && !inList)
+    if (place.address) setAddress(place.address)
+    if (place.postalCode) setPostalCode(place.postalCode)
+    setLatitude(place.latitude)
+    setLongitude(place.longitude)
+    onLocationSelect({
+      address: place.address || address,
+      city: newCity,
+      postalCode: place.postalCode || postalCode,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      wilaya: newWilaya,
+    })
+  }
+
+  const handleSelectResult = (r: GeoResult) => {
+    applyPlace(r)
+    setQuery(r.label)
+    setShowResults(false)
+  }
+
+  // Clic sur la carte ou déplacement de l'épingle : on met à jour la position puis l'adresse
+  const handlePinMove = async (lat: number, lng: number) => {
+    setLatitude(lat)
+    setLongitude(lng)
+    notifyParent({ latitude: lat, longitude: lng })
+    try {
+      const place = await reverseGeocode(lat, lng)
+      if (place) applyPlace(place)
+    } catch {
+      /* l'adresse reste modifiable à la main */
+    }
+  }
+
+  const pin = useMemo(
+    () => (latitude && longitude ? { lat: Number(latitude), lng: Number(longitude) } : null),
+    [latitude, longitude]
+  )
 
   // Liste des communes de la wilaya actuelle
   const currentWilayaData = algerianCities.find(w => w.wilaya.toLowerCase() === wilaya.toLowerCase())
@@ -133,80 +216,10 @@ export default function LocationPicker({
       setLatitude(lat)
       setLongitude(lng)
 
-      let detectedWilaya = wilaya
-      let detectedCity = city
-      let detectedAddress = address
-      let detectedPostal = postalCode
-
-      // Reverse geocoding via Nominatim
-      try {
-        const revUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1&accept-language=fr`
-        const revRes = await fetch(revUrl, {
-          headers: {
-            'User-Agent': 'KalendoApp/1.0 (kalendodz@gmail.com)'
-          }
-        })
-
-        if (revRes.ok) {
-          const revData = await revRes.json()
-          const addr = revData.address || {}
-
-          const road = addr.road || addr.pedestrian || ''
-          const houseNumber = addr.house_number || ''
-          const suburb = addr.suburb || addr.neighbourhood || ''
-          const cityCandidate = addr.city || addr.town || addr.village || addr.municipality || suburb || ''
-          const stateCandidate = addr.state || ''
-          const postcode = addr.postcode || ''
-
-          if (postcode) detectedPostal = postcode
-
-          // Adresse de rue
-          const street = [houseNumber, road].filter(Boolean).join(' ')
-          if (street) {
-            detectedAddress = street
-          } else if (suburb) {
-            detectedAddress = suburb
-          }
-
-          // Détection de la Wilaya et Commune dans la liste algérienne
-          for (const w of algerianCities) {
-            if (
-              stateCandidate.toLowerCase().includes(w.wilaya.toLowerCase()) ||
-              cityCandidate.toLowerCase().includes(w.wilaya.toLowerCase())
-            ) {
-              detectedWilaya = w.wilaya
-              const matchedCommune = w.communes.find(c =>
-                cityCandidate.toLowerCase().includes(c.toLowerCase()) ||
-                suburb.toLowerCase().includes(c.toLowerCase())
-              )
-              if (matchedCommune) {
-                detectedCity = matchedCommune
-              } else if (cityCandidate) {
-                detectedCity = cityCandidate
-              }
-              break
-            }
-          }
-        }
-      } catch (revErr) {
-        console.warn('Reverse geocoding partiel:', revErr)
-      }
-
-      // Mettre à jour l'état local
-      setWilaya(detectedWilaya)
-      setCity(detectedCity)
-      if (detectedAddress) setAddress(detectedAddress)
-      if (detectedPostal) setPostalCode(detectedPostal)
-
-      // Notifier le parent
-      onLocationSelect({
-        address: detectedAddress || 'Position GPS',
-        city: detectedCity,
-        postalCode: detectedPostal,
-        latitude: lat,
-        longitude: lng,
-        wilaya: detectedWilaya,
-      })
+      const place = await reverseGeocode(lat, lng).catch(() => null)
+      applyPlace(place ?? { address: address || 'Position GPS', city, wilaya, postalCode, latitude: lat, longitude: lng })
+      const detectedCity = place?.city || city
+      const detectedWilaya = place?.wilaya || wilaya
 
       setGpsSuccess(`Position GPS enregistrée avec succès ! (${detectedCity}, ${detectedWilaya})`)
       setTimeout(() => setGpsSuccess(null), 5000)
@@ -231,6 +244,51 @@ export default function LocationPicker({
   return (
     <div className={`space-y-3.5 bg-gray-50/70 p-4 rounded-2xl border border-gray-200/90 shadow-2xs ${className}`}>
       
+      {/* 0. Recherche d'adresse avec suggestions */}
+      <div className="relative">
+        <label htmlFor="address-search" className="text-xs font-semibold text-gray-700">
+          Rechercher l&apos;adresse du salon
+        </label>
+        <div className="relative mt-1 flex items-center">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
+          <input
+            id="address-search"
+            type="text"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => results.length > 0 && setShowResults(true)}
+            onBlur={() => setTimeout(() => setShowResults(false), 200)}
+            placeholder="Ex : Cité 1000 logements Sétif, Rue Didouche Mourad Alger…"
+            className="w-full pl-9 pr-9 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-nude-600 focus:border-transparent transition-all"
+          />
+          {searching && <Loader2 className="w-4 h-4 text-gray-400 animate-spin absolute right-3" />}
+        </div>
+        {showResults && query.trim().length >= 3 && !searching && (
+          <ul className="absolute z-30 mt-1 w-full max-h-72 overflow-auto bg-white border border-gray-200 rounded-xl shadow-lg">
+            {results.length === 0 ? (
+              <li className="px-3 py-2.5 text-xs text-gray-500">
+                Aucun résultat. Essayez le nom du quartier ou de la commune, ou placez l&apos;épingle sur la carte.
+              </li>
+            ) : (
+              results.map((r, i) => (
+                <li key={`${r.latitude}-${r.longitude}-${i}`}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectResult(r)}
+                    className="w-full text-left px-3 py-2.5 text-sm hover:bg-nude-50 flex items-start gap-2"
+                  >
+                    <MapPin className="w-4 h-4 text-nude-600 mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-800">{r.label}</span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
+
       {/* 1. Bouton GPS Principal - Simple & Instantané */}
       <div>
         <button
@@ -367,6 +425,17 @@ export default function LocationPicker({
             className="w-full pl-9 pr-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-nude-600 focus:border-transparent transition-all"
             required
           />
+        </div>
+      </div>
+
+      {/* Carte : cliquez ou déplacez l'épingle pour placer le salon au bon endroit */}
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-gray-700">
+          Position sur la carte{' '}
+          <span className="font-normal text-gray-500">— cliquez sur la carte ou déplacez l&apos;épingle</span>
+        </p>
+        <div className="h-64 sm:h-72">
+          <MapView pin={pin} onPinMove={handlePinMove} onMapClick={handlePinMove} />
         </div>
       </div>
 

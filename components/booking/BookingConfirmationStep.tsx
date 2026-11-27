@@ -1,5 +1,8 @@
 'use client'
+import TermsCheckbox from '@/components/legal/TermsCheckbox'
+import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 
+import { normalizePhone } from '@/lib/phone'
 import { useState } from 'react'
 import Link from 'next/link'
 import { format } from 'date-fns'
@@ -76,6 +79,10 @@ export default function BookingConfirmationStep({
     let currentStartMinutes = parseInt(selectedTime.split(':')[0]) * 60 + parseInt(selectedTime.split(':')[1])
     const createdAppointments = []
 
+    // Numéro copié sur le RDV pour que le salon puisse appeler / envoyer un rappel WhatsApp
+    const { data: me } = await supabase.from('profiles').select('phone').eq('id', userId).single()
+    const clientPhone = normalizePhone(me?.phone) ?? normalizePhone(phone)
+
     // Créer un rendez-vous pour chaque prestation
     for (const prestation of prestations) {
       const startHour = Math.floor(currentStartMinutes / 60)
@@ -90,6 +97,7 @@ export default function BookingConfirmationStep({
       const appointmentData = {
         establishment_id: establishment.id,
         client_id: userId,
+        guest_phone: clientPhone,
         staff_member_id: prestation.staff.id,
         service_id: prestation.service.id,
         appointment_date: appointmentDate,
@@ -150,7 +158,7 @@ export default function BookingConfirmationStep({
     setError(null)
 
     if (!acceptCGU) {
-      setError('Veuillez accepter les CGU pour continuer')
+      setError(TERMS_REQUIRED_MESSAGE)
       setLoading(false)
       return
     }
@@ -168,6 +176,7 @@ export default function BookingConfirmationStep({
         password,
         options: {
           data: {
+            ...termsAcceptanceMetadata(),
             full_name: fullName,
             phone: phone,
           }
@@ -227,11 +236,11 @@ export default function BookingConfirmationStep({
         <div className="flex items-center gap-2 text-gray-600 text-sm mt-1">
           <MapPin className="w-4 h-4" />
           <span>{establishment.address}, {establishment.city}</span>
-          {establishment.average_rating && (
+          {(establishment.average_rating ?? 0) > 0 && (establishment.total_reviews ?? 0) > 0 && (
             <>
               <span className="mx-2">•</span>
               <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-              <span>{establishment.average_rating.toFixed(1)} ({establishment.total_reviews} avis)</span>
+              <span>{Number(establishment.average_rating).toFixed(1)} ({establishment.total_reviews} avis)</span>
             </>
           )}
         </div>
@@ -455,20 +464,7 @@ export default function BookingConfirmationStep({
               />
             </div>
 
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                id="cgu"
-                checked={acceptCGU}
-                onChange={(e) => setAcceptCGU(e.target.checked)}
-                className="mt-1"
-              />
-              <label htmlFor="cgu" className="text-sm text-gray-600">
-                J'accepte les{' '}
-                <Link href="/cgu" className="text-nude-600 hover:underline">CGU</Link>
-                {' '}de Kalendo.
-              </label>
-            </div>
+            <TermsCheckbox id="cgu" checked={acceptCGU} onChange={setAcceptCGU} />
 
             <Button 
               type="submit" 

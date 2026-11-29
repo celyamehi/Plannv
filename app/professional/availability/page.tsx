@@ -32,14 +32,15 @@ interface DaySchedule {
   end: string
 }
 
+// Semaine algérienne : samedi en premier
 const DAYS = [
+  { label: "Samedi", value: 6 },
+  { label: "Dimanche", value: 0 },
   { label: "Lundi", value: 1 },
   { label: "Mardi", value: 2 },
   { label: "Mercredi", value: 3 },
   { label: "Jeudi", value: 4 },
-  { label: "Vendredi", value: 5 },
-  { label: "Samedi", value: 6 },
-  { label: "Dimanche", value: 0 }
+  { label: "Vendredi", value: 5 }
 ]
 
 const defaultSchedule = DAYS.reduce<Record<number, DaySchedule>>((acc, day) => {

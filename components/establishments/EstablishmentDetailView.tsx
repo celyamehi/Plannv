@@ -583,7 +583,7 @@ export default function EstablishmentDetailView({
 
                   {establishment.opening_hours && typeof establishment.opening_hours === 'object' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
-                      {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
+                      {['samedi', 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map((day) => {
                         const sched = establishment.opening_hours[day]
                         const isToday = DAYS_FR[new Date().getDay()] === day
                         return (

@@ -3,12 +3,11 @@
 // Lien de réservation du salon : copier, partager sur WhatsApp, QR code à imprimer.
 import { useState } from 'react'
 import QRCode from 'qrcode'
+import { salonUrl } from '@/lib/short-link'
 import { Link2, Copy, Check, QrCode, Download, X, MessageCircle, ExternalLink } from 'lucide-react'
 
-const SITE_URL = 'https://www.kalendo.space'
-
 export default function BookingLinkCard({ slug, name }: { slug: string; name: string }) {
-  const url = `${SITE_URL}/establishments/${slug}`
+  const url = salonUrl(slug)
   const display = url.replace(/^https:\/\/www\./, '')
   const [copied, setCopied] = useState(false)
   const [qr, setQr] = useState<string | null>(null)

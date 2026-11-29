@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { Mail, Instagram } from 'lucide-react'
 
 // Pied de page commun à toutes les pages publiques (accueil, recherche, salon, offres, FAQ, pages légales…)
@@ -28,12 +29,12 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: 'Catégories',
     links: [
-      { href: '/search?category=institut', label: 'Institut de beauté' },
-      { href: '/search?category=coiffeur', label: 'Coiffeur' },
-      { href: '/search?category=manucure', label: 'Manucure et pédicure' },
-      { href: '/search?category=spa', label: 'Spa' },
-      { href: '/search?category=barbier', label: 'Barbier' },
-      { href: '/search?category=medecine_esthetique', label: 'Médecine esthétique' },
+      { href: '/salons/institut-de-beaute', label: 'Institut de beauté' },
+      { href: '/salons/coiffeur', label: 'Coiffeur' },
+      { href: '/salons/manucure', label: 'Manucure et pédicure' },
+      { href: '/salons/spa', label: 'Spa' },
+      { href: '/salons/barbier', label: 'Barbier' },
+      { href: '/salons/medecine-esthetique', label: 'Médecine esthétique' },
     ],
   },
   {
@@ -63,12 +64,9 @@ export default function SiteFooter() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
           {/* Marque */}
           <div className="col-span-2 md:col-span-3 lg:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-10 h-10 bg-gradient-to-br from-nude-600 to-nude-500 rounded-xl flex items-center justify-center">
-                <span className="text-white font-bold text-lg">K</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">Kalendo</span>
-            </div>
+            <Link href="/" className="inline-block mb-4" aria-label="Kalendo, accueil">
+              <Image src="/logo.png" alt="Kalendo" width={150} height={52} className="h-12 w-auto" />
+            </Link>
             <p className="text-gray-600 text-sm leading-relaxed mb-4 max-w-sm">
               Réservation de rendez-vous beauté en ligne en Algérie : salons, instituts, spas et cabinets de médecine esthétique.
             </p>
@@ -114,7 +112,7 @@ export default function SiteFooter() {
         {/* Ligne du bas */}
         <div className="border-t border-nude-100 mt-12 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-gray-500">
-            © {new Date().getFullYear()} <Link href="/admin/login" className="hover:text-nude-600 transition-colors">Kalendo</Link>. Tous droits réservés. 🇩🇿
+            © {new Date().getFullYear()} Kalendo. Tous droits réservés.
           </p>
           <div className="flex items-center gap-6 text-sm text-gray-500">
             <span>Fait en Algérie</span>

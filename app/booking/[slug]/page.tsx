@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { normalizePhone } from '@/lib/phone'
 import { isPromoActive, effectivePrice } from '@/lib/promo'
+import { notifyNewBooking } from '@/lib/notify'
+import { bookingErrorMessage } from '@/lib/booking-errors'
 import { ArrowLeft, Check } from 'lucide-react'
 
 interface Service {
@@ -135,13 +137,14 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
 
               if (error) {
                 console.error('Erreur création RDV:', error)
-                alert('Erreur lors de la création du rendez-vous: ' + error.message)
+                alert(bookingErrorMessage(error))
                 return
               }
 
               console.log('RDV créé avec succès:', result)
               
               // Rediriger vers la page de confirmation
+              notifyNewBooking([result.id])
               router.push(`/booking/confirmation/${result.id}`)
             } else {
               // L'utilisateur n'est pas connecté, juste restaurer les données
@@ -379,11 +382,14 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
         result = data
       }
 
+      // Prévenir la gérante (nouvelle demande uniquement, pas une modification)
+      if (!editingAppointmentId) notifyNewBooking([result.id])
+
       // Rediriger vers la confirmation
       router.push(`/booking/confirmation/${result.id}`)
     } catch (error: any) {
       console.error('Erreur:', error)
-      alert('Erreur lors de la réservation: ' + error.message)
+      alert(bookingErrorMessage(error))
     } finally {
       setBooking(false)
     }

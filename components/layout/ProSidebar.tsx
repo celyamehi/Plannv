@@ -22,6 +22,7 @@ import {
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
+  Contact,
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import ProBottomNav from './ProBottomNav'
@@ -150,6 +151,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           badgeTone: 'neutral',
         },
         { href: '/professional/cash-register', label: 'Caisse', icon: Wallet, description: 'Encaissements et recettes' },
+        { href: '/professional/clients', label: 'Clientes', icon: Contact, description: 'Relances et liste noire' },
       ],
     },
     {

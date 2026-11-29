@@ -16,14 +16,14 @@ const villesPopulaires = [
 ]
 
 const liensRapides = [
-  { label: "Institut de beauté à Alger", href: "/search?category=institut&ville=Alger" },
-  { label: "Barbier à Oran", href: "/search?category=barbier&ville=Oran" },
-  { label: "Spa à Constantine", href: "/search?category=spa&ville=Constantine" },
-  { label: "Manucure à Annaba", href: "/search?category=manucure&ville=Annaba" },
-  { label: "Institut à Sétif", href: "/search?category=institut&ville=Sétif" },
-  { label: "Spa à Béjaïa", href: "/search?category=spa&ville=Béjaïa" },
-  { label: "Manucure à Tizi Ouzou", href: "/search?category=manucure&ville=Tizi Ouzou" },
-  { label: "Médecine esthétique à Alger", href: "/search?category=medecine_esthetique&ville=Alger" },
+  { label: "Institut de beauté à Alger", href: "/salons/institut-de-beaute/alger" },
+  { label: "Barbier à Oran", href: "/salons/barbier/oran" },
+  { label: "Spa à Constantine", href: "/salons/spa/constantine" },
+  { label: "Manucure à Annaba", href: "/salons/manucure/annaba" },
+  { label: "Institut à Sétif", href: "/salons/institut-de-beaute/setif" },
+  { label: "Spa à Béjaïa", href: "/salons/spa/bejaia" },
+  { label: "Manucure à Tizi Ouzou", href: "/salons/manucure/tizi-ouzou" },
+  { label: "Médecine esthétique à Alger", href: "/salons/medecine-esthetique/alger" },
 ]
 
 export default function VillesSection() {

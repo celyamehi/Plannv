@@ -54,6 +54,7 @@ interface Appointment {
     | 'call_cancelled'
     | 'paid'
     | 'partial_paid'
+    | 'no_show'
   client_notes?: string
   services?: { name: string; duration: number; price: number }
   staff_members?: { first_name: string; last_name: string }

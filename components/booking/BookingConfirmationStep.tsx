@@ -1,5 +1,7 @@
 'use client'
 import TermsCheckbox from '@/components/legal/TermsCheckbox'
+import { notifyNewBooking } from '@/lib/notify'
+import { bookingErrorMessage } from '@/lib/booking-errors'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 
 import { normalizePhone } from '@/lib/phone'
@@ -122,6 +124,7 @@ export default function BookingConfirmationStep({
     }
 
     // Retourner le premier rendez-vous créé (pour la redirection)
+    notifyNewBooking(createdAppointments.map((c: any) => c?.id))
     return createdAppointments[0]
   }
 
@@ -144,7 +147,7 @@ export default function BookingConfirmationStep({
         onSuccess(appointment.id)
       }
     } catch (error: any) {
-      setError(error.message === 'Invalid login credentials' 
+      setError(error.message?.includes('KALENDO_BLOCKED') ? bookingErrorMessage(error) : error.message === 'Invalid login credentials' 
         ? 'Email ou mot de passe incorrect' 
         : error.message)
     } finally {
@@ -222,7 +225,7 @@ export default function BookingConfirmationStep({
         onSuccess(appointment.id)
       }
     } catch (error: any) {
-      setError(error.message)
+      setError(error.message?.includes('KALENDO_BLOCKED') ? bookingErrorMessage(error) : error.message)
     } finally {
       setLoading(false)
     }

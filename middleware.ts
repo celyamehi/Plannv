@@ -36,6 +36,7 @@ const publicPaths = [
   '/confidentialite',
   '/cookies',
   '/revendiquer',
+  '/salons',
   '/contact',
   '/faq',
   '/professionals/pricing',
@@ -72,7 +73,10 @@ export async function middleware(req: NextRequest) {
   }
 
   // Vérifier si le chemin est public
-  const isPublicPath = publicPaths.some(path =>
+  // (+ liens courts des salons : un seul segment, ex. /malilou, hors espaces privés)
+  const PRIVATE_ROOTS = ['/admin', '/client', '/professional', '/dashboard', '/setup-profile']
+  const isShortSalonLink = /^\/[a-z0-9-]+$/.test(pathname) && !PRIVATE_ROOTS.includes(pathname)
+  const isPublicPath = isShortSalonLink || publicPaths.some(path =>
     pathname === path || pathname.startsWith(`${path}/`)
   )
 
@@ -146,6 +150,7 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public folder
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    // + fichiers publics servis tels quels (robots, sitemap, manifest, scripts de /vendor, icônes)
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|vendor/|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|txt|xml|json|webmanifest|woff2?)$).*)',
   ],
 }

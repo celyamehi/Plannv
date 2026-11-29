@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 
@@ -10,8 +10,13 @@ export const metadata: Metadata = {
   icons: {
     icon: '/fav.png',
     shortcut: '/fav.png',
-    apple: '/fav.png',
+    apple: '/icons/apple-touch-icon.png',
   },
+  appleWebApp: { capable: true, title: 'Kalendo', statusBarStyle: 'default' },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#7a5640',
 }
 
 import AuthRedirectCatch from '@/components/auth/AuthRedirectCatch'

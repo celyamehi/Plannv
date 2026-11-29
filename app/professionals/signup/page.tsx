@@ -1,5 +1,6 @@
 'use client'
 
+import { validateSalonLocation } from '../../../lib/location-validation'
 import TermsCheckbox from '../../../components/legal/TermsCheckbox'
 import AuthTopBar from '../../../components/auth/AuthTopBar'
 import { useLeaveConfirm } from '../../../components/auth/LeaveConfirm'
@@ -143,6 +144,11 @@ export default function ProfessionalSignupPage() {
       setTermsError(true)
       setError(TERMS_REQUIRED_MESSAGE)
       setStep(1)
+      return
+    }
+    const locationError = validateSalonLocation(establishmentInfo)
+    if (locationError) {
+      setError(locationError)
       return
     }
     setLoading(true)

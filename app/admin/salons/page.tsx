@@ -1,6 +1,7 @@
 'use client'
 
 // Admin : préinscrire des salons, gérer les demandes de revendication, envoyer les liens d'invitation.
+import { validateSalonLocation } from '@/lib/location-validation'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -145,14 +146,16 @@ export default function AdminSalonsPage() {
 
   const addOne = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name.trim() || !location?.city) return flash('error', 'Nom et ville obligatoires.')
+    if (!form.name.trim()) return flash('error', 'Nom obligatoire.')
+    const locationError = validateSalonLocation(location || {}, { requireMapPosition: false })
+    if (locationError) return flash('error', locationError)
     setBusy('add')
     try {
       const res = await api('/api/admin/salons', {
         method: 'POST',
         body: JSON.stringify({
           source: 'admin',
-          salons: [{ ...form, city: location.city, address: location.address, latitude: location.latitude, longitude: location.longitude }],
+          salons: [{ ...form, city: location?.city, address: location?.address, latitude: location?.latitude, longitude: location?.longitude }],
         }),
       })
       if (res.errors?.length) flash('error', res.errors[0].error)

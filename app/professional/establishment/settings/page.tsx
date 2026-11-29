@@ -1,5 +1,6 @@
 'use client'
 
+import { validateSalonLocation } from '@/lib/location-validation'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -74,6 +75,13 @@ export default function EstablishmentSettings() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!establishment) return
+
+    // Adresse : une vraie commune et une position sur la carte (recherche par ville + carte)
+    const locationError = validateSalonLocation(establishment)
+    if (locationError) {
+      toast.error(locationError)
+      return
+    }
 
     // Le téléphone est affiché aux clientes : on refuse un numéro invalide
     let phone: string | null = null

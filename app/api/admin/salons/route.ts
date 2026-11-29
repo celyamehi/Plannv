@@ -1,4 +1,5 @@
 // Admin : salons préinscrits (non revendiqués) et demandes de revendication.
+import { isKnownCommune, looksLikeStreet } from '@/lib/location-validation'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServiceClient, requireAdmin, uniqueSlug, SERVICE_UNAVAILABLE } from '@/lib/server/supabase-admin'
 import { normalizePhone } from '@/lib/phone'
@@ -61,6 +62,10 @@ export async function POST(request: NextRequest) {
     const city = (s.city || '').trim()
     if (!name || !city) {
       errors.push({ line: i + 1, name, error: 'Nom et ville obligatoires' })
+      continue
+    }
+    if (!isKnownCommune(city) && looksLikeStreet(city)) {
+      errors.push({ line: i + 1, name, error: `« ${city} » n'est pas une commune` })
       continue
     }
     const category = CATEGORIES.includes((s.category || '').trim()) ? (s.category as string).trim() : 'institut'

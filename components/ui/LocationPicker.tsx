@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { Navigation, MapPin, Loader2, CheckCircle2, ExternalLink, RotateCcw, Search } from 'lucide-react'
 import algerianCities from '@/data/algerian-cities.json'
 import { searchAddress, reverseGeocode, type GeoResult } from '@/lib/geocode'
+import { looksLikeStreet } from '@/lib/location-validation'
 
 const MapView = dynamic(() => import('@/components/maps/MapView'), {
   ssr: false,
@@ -398,10 +399,15 @@ export default function LocationPicker({
                 setCity(e.target.value)
                 notifyParent({ city: e.target.value })
               }}
-              placeholder="Nom de votre commune ou quartier"
+              placeholder="Nom de la commune (ex : Tazoult)"
               className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-nude-600 focus:border-transparent transition-all"
               required
             />
+          )}
+          {isCustomCity && city.trim() && looksLikeStreet(city) && (
+            <p className="text-[11px] text-red-600">
+              Ceci ressemble à une rue. Mettez la rue dans « Adresse précise » et seulement le nom de la commune ici.
+            </p>
           )}
         </div>
       </div>
@@ -438,6 +444,12 @@ export default function LocationPicker({
           <MapView pin={pin} onPinMove={handlePinMove} onMapClick={handlePinMove} />
         </div>
       </div>
+
+      {!(latitude && longitude) && (
+        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          Le salon n&apos;est pas encore placé sur la carte : cherchez l&apos;adresse, utilisez le GPS ou cliquez sur la carte.
+        </p>
+      )}
 
       {/* 4. Code Postal (Optionnel) & Badge GPS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">

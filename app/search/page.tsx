@@ -46,6 +46,7 @@ interface SearchResult {
   score_global: number
   main_services: string[]
   next_available_slot?: string
+  is_claimed?: boolean
 }
 
 const CATEGORIES = [
@@ -599,10 +600,14 @@ export default function SearchPage() {
                       {categoryLabel}
                     </span>
 
+                    {establishment.is_claimed === false ? (
+                      <span className="text-xs text-gray-500">Réservation bientôt disponible</span>
+                    ) : (
                     <span className="inline-flex items-center gap-1 bg-gradient-to-r from-nude-600 to-warm-600 group-hover:from-nude-700 group-hover:to-warm-700 text-white font-medium text-xs px-4 py-2 rounded-xl shadow-xs group-hover:shadow-md transition-all active:scale-95">
                       Voir le salon
                       <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
                     </span>
+                    )}
                   </div>
                 </div>
               </Link>

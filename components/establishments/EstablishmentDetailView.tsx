@@ -176,6 +176,8 @@ export default function EstablishmentDetailView({
     })
     return ids
   }, [staff])
+  // Fiche préinscrite par Kalendo : pas encore de réservation en ligne
+  const isUnclaimed = establishment.is_claimed === false
   const salonWhatsApp = buildWhatsAppLink(
     establishment.phone,
     `Bonjour, je souhaite prendre rendez-vous chez ${establishment.name}.`
@@ -274,6 +276,14 @@ export default function EstablishmentDetailView({
 
               {/* Boutons d'Action Principaux du Hero */}
               <div className="pt-2 flex flex-wrap items-center gap-3">
+                {isUnclaimed ? (
+                  <Link
+                    href={`/revendiquer/${establishment.slug}`}
+                    className="bg-white text-gray-900 font-bold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2"
+                  >
+                    Revendiquer ce salon
+                  </Link>
+                ) : (
                 <button
                   type="button"
                   onClick={() => {
@@ -286,6 +296,7 @@ export default function EstablishmentDetailView({
                   <Calendar className="w-4 h-4" />
                   <span>Réserver maintenant</span>
                 </button>
+                )}
 
                 <button
                   type="button"
@@ -370,6 +381,28 @@ export default function EstablishmentDetailView({
             {/* ---------------- ONGLET 1: PRESTATIONS ---------------- */}
             {activeTab === 'prestations' && (
               <div className="space-y-6">
+                {isUnclaimed && (
+                  <>
+                    <ClaimBanner establishment={establishment} />
+                    <div className="bg-white rounded-2xl p-5 border border-gray-100 text-sm text-gray-600">
+                      Ce salon n&apos;a pas encore activé la réservation en ligne.
+                      {establishment.phone && (
+                        <>
+                          {' '}Pour prendre rendez-vous :{' '}
+                          {salonWhatsApp ? (
+                            <a href={salonWhatsApp} target="_blank" rel="noopener noreferrer" className="text-nude-700 font-semibold underline">
+                              écrire sur WhatsApp
+                            </a>
+                          ) : (
+                            <a href={`tel:${establishment.phone}`} className="text-nude-700 font-semibold underline">appeler le salon</a>
+                          )}
+                          .
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+
                 {/* Bannière promo */}
                 {bestDiscount > 0 && (
                   <div className="rounded-2xl bg-gradient-to-r from-nude-700 to-nude-500 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
@@ -782,6 +815,9 @@ export default function EstablishmentDetailView({
                 </div>
               </div>
 
+              {isUnclaimed ? (
+                <ClaimBanner establishment={establishment} compact />
+              ) : (
               <Link
                 href={`/booking/${establishment.slug}`}
                 className="block w-full"
@@ -791,6 +827,7 @@ export default function EstablishmentDetailView({
                   <span>Prendre rendez-vous</span>
                 </Button>
               </Link>
+              )}
 
               <div className="pt-4 border-t border-gray-100 space-y-3 text-xs text-gray-600">
                 <div className="flex items-start gap-2.5">
@@ -874,3 +911,22 @@ export default function EstablishmentDetailView({
     </div>
   )
 }
+
+/** Encart affiché sur une fiche préinscrite par Kalendo, pas encore récupérée par sa gérante */
+function ClaimBanner({ establishment, compact = false }: { establishment: any; compact?: boolean }) {
+  return (
+    <div className={`rounded-2xl border-l-4 border-nude-500 bg-nude-50/70 ${compact ? 'p-4' : 'p-5'}`}>
+      <p className="font-bold text-gray-900">Vous êtes le propriétaire de ce salon ?</p>
+      <p className="text-sm text-gray-600 mt-1">
+        Revendiquez votre fiche gratuitement pour ajouter vos prestations, vos photos et recevoir des réservations en ligne 24h/24.
+      </p>
+      <Link
+        href={`/revendiquer/${establishment.slug}`}
+        className="mt-3 inline-flex items-center justify-center bg-gray-900 hover:bg-black text-white text-sm font-semibold px-4 py-2.5 rounded-xl"
+      >
+        Revendiquer
+      </Link>
+    </div>
+  )
+}
+

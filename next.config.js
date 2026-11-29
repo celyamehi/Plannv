@@ -1,15 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Le build échoue en cas d'erreur TypeScript ou ESLint : aucun bug connu ne part en ligne
   eslint: {
-    // Ignorer les erreurs ESLint pendant le build pour le déploiement
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: false,
   },
   typescript: {
-    // Ignorer les erreurs TypeScript pendant le build pour le déploiement
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   images: {
-    domains: ['iwhxbwikjfyvzuasybvs.supabase.co', 'tnfnsgztpsuhymjxqifp.supabase.co'],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'iwhxbwikjfyvzuasybvs.supabase.co' },
+      { protocol: 'https', hostname: 'tnfnsgztpsuhymjxqifp.supabase.co' },
+    ],
   },
   experimental: {
     // Améliorer la stabilité des rendus côté serveur
@@ -36,6 +38,14 @@ const nextConfig = {
           {
             key: 'X-XSS-Protection',
             value: '1; mode=block',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(self)',
           },
         ],
       },

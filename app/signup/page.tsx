@@ -1,5 +1,7 @@
 'use client'
 
+import AuthTopBar from '@/components/auth/AuthTopBar'
+import { useLeaveConfirm } from '@/components/auth/LeaveConfirm'
 import TermsCheckbox from '@/components/legal/TermsCheckbox'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 import { normalizePhone } from '@/lib/phone'
@@ -32,6 +34,10 @@ export default function SignupPage() {
   const [success, setSuccess] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [termsError, setTermsError] = useState(false)
+
+  // Inscription commencée : demander confirmation avant de quitter la page
+  const started = !success && !!userType && !!(fullName || email || phone || password || confirmPassword)
+  const { navigate, dialog: leaveDialog } = useLeaveConfirm(started)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -188,22 +194,12 @@ export default function SignupPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
-        <header className="bg-white border-b border-gray-100">
-          <div className="max-w-7xl mx-auto px-4 py-4">
-            <Link href="/" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm">Retour à l'accueil</span>
-            </Link>
-          </div>
-        </header>
+        <AuthTopBar onNavigate={navigate} />
 
         <main className="flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-4xl">
             {/* Logo et titre */}
             <div className="text-center mb-10">
-              <Link href="/" className="inline-flex items-center justify-center mb-6">
-                <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-              </Link>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Créer votre compte</h1>
               <p className="text-gray-500">Choisissez votre type de compte pour continuer</p>
             </div>
@@ -288,25 +284,13 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <button 
-            onClick={() => setUserType(null)}
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Changer de type de compte</span>
-          </button>
-        </div>
-      </header>
+      <AuthTopBar onNavigate={navigate} backLabel="Changer de type de compte" onBack={() => setUserType(null)} />
+      {leaveDialog}
 
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Logo et titre */}
           <div className="text-center mb-8">
-            <Link href="/" className="inline-flex items-center justify-center mb-6">
-              <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-            </Link>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full mb-4">
               {userType === 'professional' ? (
                 <Building className="w-4 h-4 text-warm-600" />

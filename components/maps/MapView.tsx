@@ -30,8 +30,36 @@ interface MapViewProps {
 }
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
-const ALGERIA_CENTER: [number, number] = [3.06, 36.75] // Alger
+const ALGERIA_CENTER: [number, number] = [4.2, 35.6] // nord de l'Algérie (Alger, Béjaïa, Sétif, Constantine)
 const BRAND = '#9a7356'
+
+// Écriture de droite à gauche (arabe) : sans ce module, les lettres s'affichent à l'envers et non liées.
+// Chargé une seule fois pour toute l'application (fichier servi depuis /public/vendor).
+let rtlPluginRequested = false
+function ensureRtlPlugin() {
+  if (rtlPluginRequested) return
+  rtlPluginRequested = true
+  try {
+    if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
+      maplibregl.setRTLTextPlugin('/vendor/mapbox-gl-rtl-text.min.js', true)
+    }
+  } catch (e) {
+    console.warn('Module arabe de la carte non chargé :', e)
+  }
+}
+
+/** Noms de lieux en français quand ils existent (« Alger » plutôt que « Algiers ») */
+function preferFrenchLabels(map: maplibregl.Map) {
+  const style = map.getStyle()
+  for (const layer of style.layers || []) {
+    if (layer.type !== 'symbol') continue
+    const field = map.getLayoutProperty(layer.id, 'text-field')
+    if (!field) continue
+    const text = JSON.stringify(field)
+    if (!text.includes('name')) continue
+    map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']])
+  }
+}
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
@@ -66,15 +94,23 @@ export default function MapView({
   // Création de la carte (une seule fois)
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
+    ensureRtlPlugin()
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: STYLE_URL,
       center: pin ? [pin.lng, pin.lat] : ALGERIA_CENTER,
-      zoom: pin ? 15 : 5,
+      zoom: pin ? 15 : 5.6,
       attributionControl: { compact: true },
     })
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     map.on('click', e => clickRef.current?.(e.lngLat.lat, e.lngLat.lng))
+    map.once('load', () => {
+      try {
+        preferFrenchLabels(map)
+      } catch (e) {
+        console.warn('Libellés en français non appliqués :', e)
+      }
+    })
     mapRef.current = map
     return () => {
       map.remove()

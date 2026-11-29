@@ -1,6 +1,8 @@
 'use client'
 
 import TermsCheckbox from '../../../components/legal/TermsCheckbox'
+import AuthTopBar from '../../../components/auth/AuthTopBar'
+import { useLeaveConfirm } from '../../../components/auth/LeaveConfirm'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '../../../lib/legal'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -89,6 +91,14 @@ export default function ProfessionalSignupPage() {
     phone: '',
     description: '',
   })
+
+  // Inscription commencée : demander confirmation avant de quitter la page
+  const started =
+    !loading &&
+    (step === 2 ||
+      Object.entries(personalInfo).some(([k, v]) => k !== 'confirmPassword' && !!v) ||
+      !!establishmentInfo.establishmentName)
+  const { navigate, dialog: leaveDialog } = useLeaveConfirm(started)
 
   const categories = [
     { value: 'institut', label: 'Institut de beauté' },
@@ -269,19 +279,16 @@ export default function ProfessionalSignupPage() {
 
   if (step === 1) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white p-4">
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        <AuthTopBar onNavigate={navigate} />
+        {leaveDialog}
+        <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-8">
-            <Link href="/" className="flex items-center">
-              <Image src="/logo.png" alt="Kalendo" width={160} height={55} className="h-12 w-auto" />
-            </Link>
-          </div>
 
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <ArrowLeft className="w-5 h-5 mr-2 cursor-pointer" onClick={() => router.back()} />
+                <ArrowLeft className="w-5 h-5 mr-2 cursor-pointer" onClick={() => navigate('/')} />
                 Inscription Professionnel
               </CardTitle>
               <CardDescription>
@@ -439,20 +446,18 @@ export default function ProfessionalSignupPage() {
             </CardContent>
           </Card>
         </div>
+        </div>
       </div>
     )
   }
 
   if (step === 2) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white p-4">
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        <AuthTopBar onNavigate={navigate} />
+        {leaveDialog}
+        <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-8">
-            <Link href="/" className="flex items-center">
-              <Image src="/logo.png" alt="Kalendo" width={160} height={55} className="h-12 w-auto" />
-            </Link>
-          </div>
 
           <Card>
             <CardHeader>
@@ -584,6 +589,7 @@ export default function ProfessionalSignupPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </div>
     )

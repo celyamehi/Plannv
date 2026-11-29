@@ -1,4 +1,5 @@
 'use client'
+import AuthTopBar from '@/components/auth/AuthTopBar'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -128,22 +129,12 @@ export default function LoginPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
-        <header className="bg-white border-b border-gray-100">
-          <div className="max-w-7xl mx-auto px-4 py-4">
-            <Link href="/" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm">Retour à l'accueil</span>
-            </Link>
-          </div>
-        </header>
+        <AuthTopBar onNavigate={(href) => router.push(href)} />
 
         <main className="flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-3xl">
             {/* Logo et titre */}
             <div className="text-center mb-10">
-              <Link href="/" className="inline-flex items-center justify-center mb-6">
-                <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-              </Link>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Connexion</h1>
               <p className="text-gray-500">Choisissez votre espace pour vous connecter</p>
             </div>
@@ -200,25 +191,12 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <button 
-            onClick={() => setUserType(null)}
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Changer d'espace</span>
-          </button>
-        </div>
-      </header>
+      <AuthTopBar onNavigate={(href) => router.push(href)} backLabel="Changer d'espace" onBack={() => setUserType(null)} />
 
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Logo et titre */}
           <div className="text-center mb-8">
-            <Link href="/" className="inline-flex items-center justify-center mb-6">
-              <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-            </Link>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-nude-100 rounded-full mb-4">
               {userType === 'professional' ? (
                 <Building className="w-4 h-4 text-nude-600" />

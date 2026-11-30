@@ -23,7 +23,10 @@ import {
 } from 'lucide-react'
 import FavoriteButton from '@/components/establishments/FavoriteButton'
 import ReviewsList from '@/components/establishments/ReviewsList'
+import { isPromoActive, discountPercent, maxDiscount, formatDA } from '@/lib/promo'
+import { buildWhatsAppLink } from '@/lib/whatsapp'
 import RatingStats from '@/components/establishments/RatingStats'
+import { getDisplayRating, isStarFilled } from '@/lib/rating'
 import { Button } from '@/components/ui/button'
 
 interface EstablishmentDetailViewProps {
@@ -51,6 +54,8 @@ const DAYS_DISPLAY: Record<string, string> = {
   samedi: 'Samedi',
   dimanche: 'Dimanche'
 }
+
+const PROMO_FILTER = '__promos__'
 
 export default function EstablishmentDetailView({
   establishment,
@@ -155,10 +160,38 @@ export default function EstablishmentDetailView({
         searchService === '' ||
         s.name?.toLowerCase().includes(searchService.toLowerCase()) ||
         s.description?.toLowerCase().includes(searchService.toLowerCase())
-      const matchCat = selectedServiceCategory === 'all' || s.category === selectedServiceCategory
+      const matchCat =
+        selectedServiceCategory === 'all' ||
+        (selectedServiceCategory === PROMO_FILTER ? isPromoActive(s) : s.category === selectedServiceCategory)
       return matchSearch && matchCat
     })
   }, [services, searchService, selectedServiceCategory])
+
+  // Une prestation n'est réservable que si au moins une collaboratrice active la réalise
+  const bookableServiceIds = useMemo(() => {
+    const ids = new Set<string>()
+    staff.forEach((m) => {
+      const specs = Array.isArray(m.specialties) ? m.specialties : m.specialties ? [m.specialties] : []
+      specs.forEach((id: string) => ids.add(id))
+    })
+    return ids
+  }, [staff])
+  // Fiche préinscrite par Kalendo : pas encore de réservation en ligne
+  const isUnclaimed = establishment.is_claimed === false
+  const salonWhatsApp = buildWhatsAppLink(
+    establishment.phone,
+    `Bonjour, je souhaite prendre rendez-vous chez ${establishment.name}.`
+  )
+
+  // Promotions : meilleure réduction + nombre de promos par catégorie
+  const bestDiscount = useMemo(() => maxDiscount(services), [services])
+  const promoCountByCategory = useMemo(() => {
+    const counts: Record<string, number> = {}
+    services.forEach((s) => {
+      if (isPromoActive(s)) counts[s.category || ''] = (counts[s.category || ''] || 0) + 1
+    })
+    return counts
+  }, [services])
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -222,22 +255,35 @@ export default function EstablishmentDetailView({
                 </div>
 
                 <div className="flex items-center gap-1.5 bg-black/30 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-white/10">
-                  <div className="flex items-center text-amber-400">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <span className="font-bold text-white text-xs">
-                    {establishment.average_rating ? Number(establishment.average_rating).toFixed(1) : '5.0'}
-                  </span>
-                  <span className="text-white/70 text-xs">
-                    ({establishment.total_reviews || 0} avis)
-                  </span>
+                  {(() => {
+                    const r = getDisplayRating(establishment.average_rating, establishment.total_reviews)
+                    return r.isNew ? (
+                      <span className="font-bold text-white text-xs">Nouveau sur Kalendo</span>
+                    ) : (
+                      <>
+                        <div className="flex items-center text-amber-400">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star key={s} className={`w-3.5 h-3.5 ${isStarFilled(s, r.value) ? 'fill-amber-400 text-amber-400' : 'text-white/40'}`} />
+                          ))}
+                        </div>
+                        <span className="font-bold text-white text-xs">{r.label}</span>
+                        <span className="text-white/70 text-xs">({r.count} avis)</span>
+                      </>
+                    )
+                  })()}
                 </div>
               </div>
 
               {/* Boutons d'Action Principaux du Hero */}
               <div className="pt-2 flex flex-wrap items-center gap-3">
+                {isUnclaimed ? (
+                  <Link
+                    href={`/revendiquer/${establishment.slug}`}
+                    className="bg-white text-gray-900 font-bold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2"
+                  >
+                    Revendiquer ce salon
+                  </Link>
+                ) : (
                 <button
                   type="button"
                   onClick={() => {
@@ -250,6 +296,7 @@ export default function EstablishmentDetailView({
                   <Calendar className="w-4 h-4" />
                   <span>Réserver maintenant</span>
                 </button>
+                )}
 
                 <button
                   type="button"
@@ -334,6 +381,52 @@ export default function EstablishmentDetailView({
             {/* ---------------- ONGLET 1: PRESTATIONS ---------------- */}
             {activeTab === 'prestations' && (
               <div className="space-y-6">
+                {isUnclaimed && (
+                  <>
+                    <ClaimBanner establishment={establishment} />
+                    <div className="bg-white rounded-2xl p-5 border border-gray-100 text-sm text-gray-600">
+                      Ce salon n&apos;a pas encore activé la réservation en ligne.
+                      {establishment.phone && (
+                        <>
+                          {' '}Pour prendre rendez-vous :{' '}
+                          {salonWhatsApp ? (
+                            <a href={salonWhatsApp} target="_blank" rel="noopener noreferrer" className="text-nude-700 font-semibold underline">
+                              écrire sur WhatsApp
+                            </a>
+                          ) : (
+                            <a href={`tel:${establishment.phone}`} className="text-nude-700 font-semibold underline">appeler le salon</a>
+                          )}
+                          .
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Bannière promo */}
+                {bestDiscount > 0 && (
+                  <div className="rounded-2xl bg-gradient-to-r from-nude-700 to-nude-500 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/20 rounded-full px-2.5 py-0.5 mb-2">
+                        Offre spéciale
+                      </span>
+                      <p className="text-lg sm:text-xl font-extrabold">
+                        Jusqu&apos;à -{bestDiscount}% sur une sélection de soins
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchService('')
+                        setSelectedServiceCategory(PROMO_FILTER)
+                      }}
+                      className="shrink-0 bg-white text-nude-800 font-semibold text-sm px-5 py-2.5 rounded-xl hover:bg-nude-50 transition-colors"
+                    >
+                      Voir les offres
+                    </button>
+                  </div>
+                )}
+
                 {/* Recherche & Filtres de prestations */}
                 <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs space-y-3">
                   <div className="relative">
@@ -355,9 +448,9 @@ export default function EstablishmentDetailView({
                     )}
                   </div>
 
-                  {serviceCategories.length > 2 && (
+                  {(serviceCategories.length > 2 || bestDiscount > 0) && (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-                      {serviceCategories.map((cat) => (
+                      {(bestDiscount > 0 ? [serviceCategories[0], PROMO_FILTER, ...serviceCategories.slice(1)] : serviceCategories).map((cat) => (
                         <button
                           key={cat}
                           type="button"
@@ -368,7 +461,12 @@ export default function EstablishmentDetailView({
                               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                           }`}
                         >
-                          {cat === 'all' ? 'Toutes les prestations' : cat}
+                          {cat === 'all' ? 'Toutes les prestations' : cat === PROMO_FILTER ? 'Promos' : cat}
+                          {cat !== 'all' && cat !== PROMO_FILTER && promoCountByCategory[cat] > 0 && (
+                            <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-nude-200 text-nude-800">
+                              {promoCountByCategory[cat]} promo
+                            </span>
+                          )}
                         </button>
                       ))}
                     </div>
@@ -392,7 +490,14 @@ export default function EstablishmentDetailView({
                         className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 hover:border-nude-200 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-gray-900 text-base">{service.name}</h3>
+                          <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
+                            {service.name}
+                            {isPromoActive(service) && (
+                              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-nude-600 text-white">
+                                -{discountPercent(service)}%
+                              </span>
+                            )}
+                          </h3>
                           {service.description && (
                             <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
                               {service.description}
@@ -403,20 +508,50 @@ export default function EstablishmentDetailView({
                               <Clock className="w-3.5 h-3.5 text-nude-600 mr-1" />
                               {service.duration || 30} min
                             </span>
-                            <span className="font-extrabold text-gray-900 text-sm">
-                              {service.price ? `${service.price} DA` : 'Sur devis'}
-                            </span>
+                            {isPromoActive(service) ? (
+                              <span className="flex items-baseline gap-2">
+                                <span className="font-extrabold text-gray-900 text-sm">{formatDA(Number(service.promo_price))}</span>
+                                <span className="line-through text-gray-400">{formatDA(Number(service.price))}</span>
+                              </span>
+                            ) : (
+                              <span className="font-extrabold text-gray-900 text-sm">
+                                {service.price ? formatDA(Number(service.price)) : 'Sur devis'}
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        <Link
-                          href={`/booking/${establishment.slug}?service=${service.id}`}
-                          className="shrink-0"
-                        >
-                          <Button className="w-full sm:w-auto bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-all active:scale-95">
-                            Réserver
-                          </Button>
-                        </Link>
+                        {bookableServiceIds.has(service.id) ? (
+                          <Link
+                            href={`/booking/${establishment.slug}?service=${service.id}`}
+                            className="shrink-0"
+                          >
+                            <Button className="w-full sm:w-auto bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-all active:scale-95">
+                              Réserver
+                            </Button>
+                          </Link>
+                        ) : (
+                          <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
+                            <span className="text-[11px] text-gray-500">Réservation en ligne bientôt disponible</span>
+                            {salonWhatsApp ? (
+                              <a
+                                href={salonWhatsApp}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-center text-xs font-semibold px-4 py-2 rounded-xl border border-nude-300 text-nude-700 hover:bg-nude-50"
+                              >
+                                Contacter sur WhatsApp
+                              </a>
+                            ) : establishment.phone ? (
+                              <a
+                                href={`tel:${establishment.phone}`}
+                                className="text-center text-xs font-semibold px-4 py-2 rounded-xl border border-nude-300 text-nude-700 hover:bg-nude-50"
+                              >
+                                Appeler le salon
+                              </a>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -448,7 +583,7 @@ export default function EstablishmentDetailView({
 
                   {establishment.opening_hours && typeof establishment.opening_hours === 'object' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
-                      {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
+                      {['samedi', 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map((day) => {
                         const sched = establishment.opening_hours[day]
                         const isToday = DAYS_FR[new Date().getDay()] === day
                         return (
@@ -680,6 +815,9 @@ export default function EstablishmentDetailView({
                 </div>
               </div>
 
+              {isUnclaimed ? (
+                <ClaimBanner establishment={establishment} compact />
+              ) : (
               <Link
                 href={`/booking/${establishment.slug}`}
                 className="block w-full"
@@ -689,6 +827,7 @@ export default function EstablishmentDetailView({
                   <span>Prendre rendez-vous</span>
                 </Button>
               </Link>
+              )}
 
               <div className="pt-4 border-t border-gray-100 space-y-3 text-xs text-gray-600">
                 <div className="flex items-start gap-2.5">
@@ -772,3 +911,22 @@ export default function EstablishmentDetailView({
     </div>
   )
 }
+
+/** Encart affiché sur une fiche préinscrite par Kalendo, pas encore récupérée par sa gérante */
+function ClaimBanner({ establishment, compact = false }: { establishment: any; compact?: boolean }) {
+  return (
+    <div className={`rounded-2xl border-l-4 border-nude-500 bg-nude-50/70 ${compact ? 'p-4' : 'p-5'}`}>
+      <p className="font-bold text-gray-900">Vous êtes le propriétaire de ce salon ?</p>
+      <p className="text-sm text-gray-600 mt-1">
+        Revendiquez votre fiche gratuitement pour ajouter vos prestations, vos photos et recevoir des réservations en ligne 24h/24.
+      </p>
+      <Link
+        href={`/revendiquer/${establishment.slug}`}
+        className="mt-3 inline-flex items-center justify-center bg-gray-900 hover:bg-black text-white text-sm font-semibold px-4 py-2.5 rounded-xl"
+      >
+        Revendiquer
+      </Link>
+    </div>
+  )
+}
+

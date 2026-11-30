@@ -13,12 +13,12 @@ const benefits = [
   {
     icon: Phone,
     title: "Appels de confirmation",
-    description: "Liste des clients à appeler pour confirmer leurs RDV du lendemain"
+    description: "Les rendez-vous du lendemain à confirmer, par appel ou WhatsApp"
   },
   {
     icon: TrendingUp,
     title: "Visibilité accrue",
-    description: "Soyez visible par des milliers de clients potentiels"
+    description: "Votre salon apparaît dans la recherche et sur la carte"
   },
   {
     icon: Users,
@@ -39,14 +39,7 @@ const benefits = [
 
 export default function ProfessionalsSection() {
   return (
-    <section className="py-20 bg-gradient-to-br from-nude-800 via-nude-700 to-warm-700 relative overflow-hidden">
-      {/* Background decorations */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-nude-500/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-warm-500/20 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
-      </div>
-
+    <section className="py-20 bg-nude-800 relative">
       <div className="container mx-auto px-4 relative z-10">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Content */}
@@ -56,7 +49,7 @@ export default function ProfessionalsSection() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-block px-4 py-2 bg-white/10 text-white/90 rounded-full text-sm font-medium mb-6 backdrop-blur-sm">
+            <span className="inline-block text-sm font-semibold uppercase tracking-wider text-nude-200 mb-5">
               Espace Professionnel
             </span>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
@@ -101,8 +94,7 @@ export default function ProfessionalsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.3 + index * 0.1 }}
-                whileHover={{ scale: 1.03 }}
-                className="p-5 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/10 hover:bg-white/15 transition-all duration-300"
+                className="p-5 bg-white/5 rounded-2xl border border-white/15"
               >
                 <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center mb-3">
                   <benefit.icon className="w-5 h-5 text-white" />

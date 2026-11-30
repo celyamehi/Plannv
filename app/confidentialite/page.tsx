@@ -1,123 +1,117 @@
-import Link from "next/link"
-import Image from "next/image"
-import { ArrowLeft } from "lucide-react"
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import LegalLayout, { LegalSection } from '@/components/legal/LegalLayout'
+
+export const metadata: Metadata = {
+  title: 'Politique de confidentialité | Kalendo',
+  description: 'Quelles données Kalendo collecte, pourquoi, combien de temps et quels sont vos droits.',
+}
 
 export default function ConfidentialitePage() {
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-100">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center">
-            <Image src="/logo.png" alt="Kalendo" width={140} height={50} className="h-10 w-auto" />
-          </Link>
-          <Link 
-            href="/"
-            className="flex items-center gap-2 text-gray-600 hover:text-nude-600 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Retour à l'accueil
-          </Link>
-        </div>
-      </header>
+    <LegalLayout
+      title="Politique de confidentialité"
+      updatedAt="27 novembre 2026"
+      current="/confidentialite"
+      intro={
+        <p>
+          Cette politique explique quelles données personnelles Kalendo traite, pourquoi, combien de temps et comment
+          exercer vos droits, conformément à la loi algérienne n° 18-07 du 10 juin 2018 relative à la protection des
+          personnes physiques dans le traitement des données à caractère personnel.
+        </p>
+      }
+    >
+      <LegalSection title="1. Responsable du traitement">
+        <p>
+          Le responsable du traitement est l&apos;éditeur de Kalendo (coordonnées dans les{' '}
+          <Link href="/mentions-legales">mentions légales</Link>). Contact pour toute question sur vos données :{' '}
+          <a href="mailto:kalendodz@gmail.com">kalendodz@gmail.com</a>.
+        </p>
+        <p>
+          Pour les rendez-vous, chaque établissement est lui aussi responsable de l&apos;usage qu&apos;il fait des données
+          de ses clientes (appel, message WhatsApp, fichier clientes).
+        </p>
+      </LegalSection>
 
-      {/* Content */}
-      <section className="py-16">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <h1 className="text-3xl md:text-4xl font-bold mb-8">Politique de confidentialité</h1>
-          
-          <div className="bg-white rounded-2xl border border-gray-100 p-8 space-y-8">
-            <div>
-              <h2 className="text-xl font-bold mb-4">1. Collecte des données</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Nous collectons les données suivantes lors de votre utilisation de Kalendo :
-              </p>
-              <ul className="list-disc list-inside text-gray-600 mt-2 space-y-1">
-                <li>Nom et prénom</li>
-                <li>Numéro de téléphone</li>
-                <li>Adresse email</li>
-                <li>Historique des réservations</li>
-              </ul>
-            </div>
+      <LegalSection title="2. Données collectées">
+        <ul>
+          <li><strong>Compte</strong> : nom, email, téléphone, mot de passe (chiffré, jamais lisible par nous), type de compte.</li>
+          <li><strong>Rendez-vous</strong> : salon, prestation, date, heure, prix, statut, notes que vous ajoutez.</li>
+          <li><strong>Avis et favoris</strong> : notes, commentaires, salons enregistrés.</li>
+          <li><strong>Établissements</strong> : informations du salon, adresse et position sur la carte, photos, équipe, horaires, prestations, encaissements saisis dans la caisse.</li>
+          <li><strong>Données techniques</strong> : journaux de connexion et d&apos;activité (journal d&apos;audit) pour la sécurité du service.</li>
+          <li><strong>Position</strong> : uniquement si vous cliquez sur « ma position » ; elle sert à la recherche et n&apos;est pas conservée.</li>
+        </ul>
+        <p>Nous ne collectons pas de données de santé. Pour la médecine esthétique, ne saisissez pas d&apos;informations médicales dans les notes de réservation : échangez-les directement avec le praticien.</p>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">2. Utilisation des données</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Vos données sont utilisées pour :
-              </p>
-              <ul className="list-disc list-inside text-gray-600 mt-2 space-y-1">
-                <li>Gérer vos réservations</li>
-                <li>Vous envoyer des confirmations et rappels par SMS/email</li>
-                <li>Améliorer nos services</li>
-                <li>Vous contacter en cas de besoin</li>
-              </ul>
-            </div>
+      <LegalSection title="3. Pourquoi nous les utilisons">
+        <ul>
+          <li>Créer et gérer votre compte, sur la base de votre acceptation des conditions d&apos;utilisation.</li>
+          <li>Prendre, confirmer, rappeler et gérer vos rendez-vous avec l&apos;établissement choisi.</li>
+          <li>Afficher les salons, leurs prestations, leurs avis et leur position sur la carte.</li>
+          <li>Sécuriser le service : prévention des abus, journal d&apos;audit, résolution d&apos;incidents.</li>
+          <li>Vous envoyer des emails liés au service (bienvenue, compte). Pas de publicité sans votre accord.</li>
+        </ul>
+        <p>Nous ne vendons pas vos données et ne faisons pas de publicité ciblée.</p>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">3. Protection des données</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Nous mettons en œuvre des mesures de sécurité appropriées pour protéger vos données 
-                personnelles contre tout accès non autorisé, modification, divulgation ou destruction.
-              </p>
-            </div>
+      <LegalSection title="4. Qui y a accès">
+        <ul>
+          <li><strong>L&apos;établissement</strong> où vous réservez : votre nom, téléphone, la prestation et vos notes.</li>
+          <li>
+            <strong>Nos prestataires techniques</strong>, uniquement pour faire fonctionner le service : Supabase (base de
+            données, comptes, photos), Vercel (hébergement du site), Resend ou Gmail (emails), Google (si vous choisissez
+            « Continuer avec Google »), OpenFreeMap et Photon / OpenStreetMap (affichage de la carte et recherche d&apos;adresse).
+          </li>
+          <li>Les autorités, uniquement si la loi nous y oblige.</li>
+        </ul>
+        <p>
+          Certains de ces prestataires hébergent les données hors d&apos;Algérie (notamment dans l&apos;Union européenne et
+          aux États-Unis). Seules les données nécessaires au service leur sont transmises.
+        </p>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">4. Partage des données</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Vos données sont partagées uniquement avec les établissements auprès desquels vous 
-                effectuez une réservation, dans le but de confirmer et gérer votre rendez-vous. 
-                Nous ne vendons jamais vos données à des tiers.
-              </p>
-            </div>
+      <LegalSection title="5. Durée de conservation">
+        <ul>
+          <li>Compte : tant qu&apos;il est actif. Quand vous le supprimez, votre profil, vos avis et vos favoris sont effacés immédiatement ; vos anciens rendez-vous sont anonymisés (sans nom ni téléphone) pour l&apos;historique du salon.</li>
+          <li>Rendez-vous et encaissements : 3 ans après le rendez-vous, pour l&apos;historique et la comptabilité des établissements.</li>
+          <li>Journal d&apos;audit : 12 mois.</li>
+        </ul>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">5. Cookies</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Kalendo utilise des cookies pour améliorer votre expérience de navigation. 
-                Ces cookies nous permettent de mémoriser vos préférences et d'analyser l'utilisation du site.
-              </p>
-            </div>
+      <LegalSection title="6. Sécurité">
+        <p>
+          Connexion chiffrée (HTTPS), mots de passe chiffrés, accès aux données limité par des règles de sécurité en base
+          (chaque salon ne voit que ses propres rendez-vous), journal d&apos;audit des modifications.
+        </p>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">6. Vos droits</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Vous disposez des droits suivants concernant vos données personnelles :
-              </p>
-              <ul className="list-disc list-inside text-gray-600 mt-2 space-y-1">
-                <li>Droit d'accès à vos données</li>
-                <li>Droit de rectification</li>
-                <li>Droit de suppression</li>
-                <li>Droit d'opposition au traitement</li>
-              </ul>
-              <p className="text-gray-600 mt-3">
-                Pour exercer ces droits, contactez-nous à : 
-                <a href="mailto:kalendodz@gmail.com" className="text-nude-600 hover:underline ml-1">
-                  kalendodz@gmail.com
-                </a>
-              </p>
-            </div>
+      <LegalSection title="7. Vos droits">
+        <p>Conformément à la loi n° 18-07, vous pouvez :</p>
+        <ul>
+          <li>accéder à vos données et en obtenir une copie (bouton « Télécharger mes données » dans vos paramètres) ;</li>
+          <li>les corriger (paramètres du compte) ;</li>
+          <li>vous opposer à un traitement ou demander leur suppression (bouton « Supprimer mon compte ») ;</li>
+          <li>retirer votre consentement à tout moment.</li>
+        </ul>
+        <p>
+          Pour toute demande : <a href="mailto:kalendodz@gmail.com">kalendodz@gmail.com</a>. Nous répondons sous 30 jours.
+          Vous pouvez aussi saisir l&apos;Autorité nationale de protection des données à caractère personnel (ANPDP).
+        </p>
+      </LegalSection>
 
-            <div>
-              <h2 className="text-xl font-bold mb-4">7. Modifications</h2>
-              <p className="text-gray-600 leading-relaxed">
-                Cette politique de confidentialité peut être mise à jour. Nous vous informerons 
-                de tout changement significatif.
-              </p>
-            </div>
-          </div>
+      <LegalSection title="8. Cookies">
+        <p>
+          Kalendo n&apos;utilise que des cookies et stockages indispensables au fonctionnement (connexion, réservation en
+          cours). Aucun cookie publicitaire ni de mesure d&apos;audience. Détails sur la page{' '}
+          <Link href="/cookies">cookies</Link>.
+        </p>
+      </LegalSection>
 
-          <p className="text-sm text-gray-500 mt-6 text-center">
-            Dernière mise à jour : Décembre 2024
-          </p>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-gray-100 bg-white py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} Kalendo. Tous droits réservés. 🇩🇿</p>
-        </div>
-      </footer>
-    </main>
+      <LegalSection title="9. Modifications">
+        <p>Nous vous informerons de tout changement important de cette politique. La date de mise à jour figure en haut de la page.</p>
+      </LegalSection>
+    </LegalLayout>
   )
 }

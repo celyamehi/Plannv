@@ -1,5 +1,10 @@
 'use client'
 
+import { validateSalonLocation } from '../../../lib/location-validation'
+import TermsCheckbox from '../../../components/legal/TermsCheckbox'
+import AuthTopBar from '../../../components/auth/AuthTopBar'
+import { useLeaveConfirm } from '../../../components/auth/LeaveConfirm'
+import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '../../../lib/legal'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -88,16 +93,34 @@ export default function ProfessionalSignupPage() {
     description: '',
   })
 
+  // Inscription commencée : demander confirmation avant de quitter la page
+  const started =
+    !loading &&
+    (step === 2 ||
+      Object.entries(personalInfo).some(([k, v]) => k !== 'confirmPassword' && !!v) ||
+      !!establishmentInfo.establishmentName)
+  const { navigate, dialog: leaveDialog } = useLeaveConfirm(started)
+
   const categories = [
     { value: 'institut', label: 'Institut de beauté' },
     { value: 'manucure', label: 'Manucure & Pédicure' },
     { value: 'spa', label: 'Spa' },
     { value: 'barbier', label: 'Barbier' },
     { value: 'coiffeur', label: 'Coiffeur' },
+    { value: 'medecine_esthetique', label: 'Médecine esthétique' },
   ]
+
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [termsError, setTermsError] = useState(false)
 
   const handlePersonalSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      return
+    }
 
     // Validation
     if (personalInfo.password !== personalInfo.confirmPassword) {
@@ -116,6 +139,18 @@ export default function ProfessionalSignupPage() {
 
   const handleEstablishmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Un compte déjà connecté (inscription Google) a accepté les CGU à ce moment-là
+    if (!existingUser && !acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      setStep(1)
+      return
+    }
+    const locationError = validateSalonLocation(establishmentInfo)
+    if (locationError) {
+      setError(locationError)
+      return
+    }
     setLoading(true)
     setError(null)
 
@@ -132,6 +167,7 @@ export default function ProfessionalSignupPage() {
           password: personalInfo.password,
           options: {
             data: {
+              ...termsAcceptanceMetadata(),
               full_name: personalInfo.fullName,
               phone: personalInfo.phone,
               user_type: 'professional'
@@ -249,19 +285,16 @@ export default function ProfessionalSignupPage() {
 
   if (step === 1) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white p-4">
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        <AuthTopBar onNavigate={navigate} />
+        {leaveDialog}
+        <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-8">
-            <Link href="/" className="flex items-center">
-              <Image src="/logo.png" alt="Kalendo" width={160} height={55} className="h-12 w-auto" />
-            </Link>
-          </div>
 
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <ArrowLeft className="w-5 h-5 mr-2 cursor-pointer" onClick={() => router.back()} />
+                <ArrowLeft className="w-5 h-5 mr-2 cursor-pointer" onClick={() => navigate('/')} />
                 Inscription Professionnel
               </CardTitle>
               <CardDescription>
@@ -277,10 +310,30 @@ export default function ProfessionalSignupPage() {
 
               {/* Bouton Google pour professionnels */}
               <div className="mb-4">
+                <div className="mb-4">
+                  <TermsCheckbox
+                    checked={acceptedTerms}
+                    onChange={(v) => {
+                      setAcceptedTerms(v)
+                      if (v) {
+                        setTermsError(false)
+                        setError(null)
+                      }
+                    }}
+                    audience="pro"
+                    error={termsError}
+                  />
+                </div>
                 <GoogleAuthButton
                   userType="professional"
                   text="S'inscrire avec Google (Pro)"
                   onError={(msg) => setError(msg)}
+                  beforeStart={() => {
+                    if (acceptedTerms) return true
+                    setTermsError(true)
+                    setError(TERMS_REQUIRED_MESSAGE)
+                    return false
+                  }}
                 />
                 <div className="flex items-center gap-3 my-4">
                   <div className="flex-1 h-px bg-gray-200"></div>
@@ -399,20 +452,18 @@ export default function ProfessionalSignupPage() {
             </CardContent>
           </Card>
         </div>
+        </div>
       </div>
     )
   }
 
   if (step === 2) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white p-4">
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        <AuthTopBar onNavigate={navigate} />
+        {leaveDialog}
+        <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-8">
-            <Link href="/" className="flex items-center">
-              <Image src="/logo.png" alt="Kalendo" width={160} height={55} className="h-12 w-auto" />
-            </Link>
-          </div>
 
           <Card>
             <CardHeader>
@@ -544,6 +595,7 @@ export default function ProfessionalSignupPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </div>
     )

@@ -1,4 +1,5 @@
 "use client"
+import SiteFooter from '@/components/layout/SiteFooter'
 
 import { useState } from "react"
 import Link from "next/link"
@@ -486,86 +487,6 @@ export default function NosOffresView() {
             </div>
           </div>
 
-          {/* ================= SECTION OPTIONS ADD-ONS ================= */}
-          <div className="mb-20">
-            <div className="text-center mb-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Options complémentaires
-              </h3>
-              <p className="text-gray-600 text-sm">
-                Des services additionnels pour booster encore plus la visibilité et la ponctualité de votre salon.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {/* Option 1: WhatsApp */}
-              <div className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
-                    <MessageCircle className="w-7 h-7 text-emerald-600" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-gray-900">Rappels WhatsApp Automatiques</h4>
-                      <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                        Populaire
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-0.5">
-                      Messages de confirmation et rappels programmés la veille et le jour J directement sur WhatsApp.
-                    </p>
-                  </div>
-                </div>
-                <div className="sm:text-right flex-shrink-0">
-                  <span className="text-lg font-bold text-gray-900 block">+2 000 DA</span>
-                  <span className="text-xs text-gray-500">/ mois</span>
-                </div>
-              </div>
-
-              {/* Option 2: Salon Vedette */}
-              <div className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center flex-shrink-0">
-                    <Star className="w-7 h-7 text-amber-500 fill-amber-500" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-gray-900">Salon Vedette (Mise en avant)</h4>
-                      <span className="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-                        Visibilité Max
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-0.5">
-                      Badge "Recommandé" et affichage prioritaire en tête des résultats de recherche dans votre Wilaya.
-                    </p>
-                  </div>
-                </div>
-                <div className="sm:text-right flex-shrink-0">
-                  <span className="text-lg font-bold text-gray-900 block">+3 000 DA</span>
-                  <span className="text-xs text-gray-500">/ mois</span>
-                </div>
-              </div>
-
-              {/* Option 3: Shooting & Setup Pro */}
-              <div className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-nude-100 flex items-center justify-center flex-shrink-0">
-                    <Sparkles className="w-7 h-7 text-nude-700" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900">Pack Shooting & Configuration VIP</h4>
-                    <p className="text-sm text-gray-600 mt-0.5">
-                      Un conseiller Kalendo vient vous accompagner pour sublimer vos photos et optimiser l'ensemble de votre carte.
-                    </p>
-                  </div>
-                </div>
-                <div className="sm:text-right flex-shrink-0">
-                  <span className="text-sm font-semibold text-nude-700 block">Sur devis</span>
-                  <span className="text-xs text-gray-500">Service personnalisé</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -683,111 +604,7 @@ export default function NosOffresView() {
       </section>
 
       {/* ================= FOOTER ================= */}
-      <footer className="border-t border-nude-100 bg-nude-50/30">
-        <div className="container mx-auto px-4 py-16">
-          <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-8">
-            {/* Brand */}
-            <div className="lg:col-span-2">
-              <div className="flex items-center space-x-2 mb-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-nude-600 to-nude-500 rounded-xl flex items-center justify-center">
-                  <span className="text-white font-bold text-lg">K</span>
-                </div>
-                <span className="text-xl font-bold text-gray-900">Kalendo</span>
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed mb-4 max-w-sm">
-                La 1ère plateforme de réservation beauté en Algérie. Trouvez et réservez vos rendez-vous en quelques clics, 24h/24.
-              </p>
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <span>📧</span>
-                <a href="mailto:kalendodz@gmail.com" className="hover:text-nude-600 transition-colors">
-                  kalendodz@gmail.com
-                </a>
-              </div>
-            </div>
-
-            {/* Pour les clients */}
-            <div>
-              <h4 className="font-bold mb-4 text-gray-900">Pour les clients</h4>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li>
-                  <Link href="/search" className="hover:text-nude-600 transition-colors">
-                    Trouver un salon
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#how-it-works" className="hover:text-nude-600 transition-colors">
-                    Comment ça marche
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/faq" className="hover:text-nude-600 transition-colors">
-                    FAQ
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Pour les professionnels */}
-            <div>
-              <h4 className="font-bold mb-4 text-gray-900">Pour les professionnels</h4>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li>
-                  <Link href="/professionals/signup" className="hover:text-nude-600 transition-colors">
-                    Ajouter mon salon
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/login?type=professional" className="hover:text-nude-600 transition-colors">
-                    Espace Pro
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/nos-offres" className="text-nude-700 font-bold hover:underline transition-colors">
-                    Nos offres & Tarifs
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Légal */}
-            <div>
-              <h4 className="font-bold mb-4 text-gray-900">Légal</h4>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li>
-                  <Link href="/mentions-legales" className="hover:text-nude-600 transition-colors">
-                    Mentions légales
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/cgu" className="hover:text-nude-600 transition-colors">
-                    CGU
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/confidentialite" className="hover:text-nude-600 transition-colors">
-                    Politique de confidentialité
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/contact" className="hover:text-nude-600 transition-colors">
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Bottom bar */}
-          <div className="border-t border-nude-100 mt-12 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-gray-500">
-              © {new Date().getFullYear()} Kalendo. Tous droits réservés. 🇩🇿
-            </p>
-            <div className="flex items-center gap-6 text-sm text-gray-500">
-              <span>Fait avec ❤️ en Algérie</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

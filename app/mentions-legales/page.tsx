@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/layout/SiteFooter'
 import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft } from "lucide-react"
@@ -77,11 +78,7 @@ export default function MentionsLegalesPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 bg-white py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} Kalendo. Tous droits réservés. 🇩🇿</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

@@ -11,7 +11,7 @@ interface SubscriptionInfo {
   daysRemaining: number
 }
 
-export default function SubscriptionBanner() {
+export default function SubscriptionBanner({ compact = false }: { compact?: boolean } = {}) {
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -112,6 +112,19 @@ export default function SubscriptionBanner() {
   }
 
   const config = statusConfig[subscription.status] || statusConfig.pending
+
+  // Version discrète : une seule ligne tant que l'essai / l'abonnement n'expire pas bientôt
+  if (compact && (subscription.status === 'trial' || subscription.status === 'active') && subscription.daysRemaining > 3) {
+    return (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
+        <span>
+          {subscription.status === 'trial' ? 'Essai gratuit' : 'Abonnement actif'} :{' '}
+          <span className="font-semibold text-gray-900">{subscription.daysRemaining} jours restants</span>
+        </span>
+        <a href="/nos-offres" className="text-nude-700 font-medium hover:underline">Voir les offres</a>
+      </div>
+    )
+  }
   const Icon = config.icon
 
   // Formater la date
@@ -235,10 +248,10 @@ export default function SubscriptionBanner() {
         <div className="mt-4 pt-4 border-t border-white/20">
           <p className="text-sm text-white/80 mb-2">Nos offres d'abonnement :</p>
           <div className="flex flex-wrap gap-3">
-            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">1 mois : 5 000 DA</span>
-            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">3 mois : 12 000 DA</span>
-            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">6 mois : 20 000 DA</span>
-            <span className="px-3 py-1 bg-white/20 rounded-full text-sm font-medium bg-white/30">12 mois : 35 000 DA</span>
+            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">1 mois : 1 500 DA</span>
+            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">3 mois : 4 500 DA</span>
+            <span className="px-3 py-1 bg-white/20 rounded-full text-sm">6 mois : 9 000 DA</span>
+            <span className="px-3 py-1 bg-white/20 rounded-full text-sm font-medium bg-white/30">12 mois : 15 000 DA (2 mois offerts)</span>
           </div>
         </div>
       )}

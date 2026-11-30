@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase/client'
-import { Plus, Edit, Trash2, Clock, Euro, Check } from 'lucide-react'
+import { Plus, Edit, Trash2, Clock, Check } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Textarea } from '../../../components/ui/textarea'
 import ProSidebar from '../../../components/layout/ProSidebar'
+import { isPromoActive, discountPercent, formatDA } from '../../../lib/promo'
 import { PREDEFINED_SERVICES, CATEGORIES_BY_TYPE, PreDefinedService } from '../../../lib/predefined-services'
 
 interface Service {
@@ -18,6 +19,8 @@ interface Service {
   price: number
   is_active: boolean
   category?: string
+  promo_price?: number | null
+  promo_ends_at?: string | null
 }
 
 export default function ServicesPage() {
@@ -39,6 +42,9 @@ export default function ServicesPage() {
     category: 'Autres',
   })
   const [customCategory, setCustomCategory] = useState('')
+  // Promo (optionnelle) : prix réduit + date de fin
+  const [promoPrice, setPromoPrice] = useState('')
+  const [promoEndsAt, setPromoEndsAt] = useState('')
 
   useEffect(() => {
     fetchServices()
@@ -117,11 +123,18 @@ export default function ServicesPage() {
       ? customCategory.trim() 
       : formData.category
 
+    const promo = promoPrice.trim() === '' ? null : parseFloat(promoPrice)
+    if (promo !== null && (isNaN(promo) || promo < 0 || promo >= formData.price)) {
+      alert('Le prix promo doit être inférieur au prix normal.')
+      return
+    }
+    const promoFields = { promo_price: promo, promo_ends_at: promo !== null && promoEndsAt ? promoEndsAt : null }
+
     try {
       if (editingService) {
         const { error } = await supabase
           .from('services')
-          .update({ ...formData, category: finalCategory })
+          .update({ ...formData, ...promoFields, category: finalCategory })
           .eq('id', editingService.id)
 
         if (error) throw error
@@ -130,6 +143,7 @@ export default function ServicesPage() {
           .from('services')
           .insert({
             ...formData,
+            ...promoFields,
             category: finalCategory,
             establishment_id: establishmentId,
           })
@@ -146,6 +160,8 @@ export default function ServicesPage() {
         category: 'Autres',
       })
       setCustomCategory('')
+      setPromoPrice('')
+      setPromoEndsAt('')
       setEditingService(null)
       setShowForm(false)
       fetchServices()
@@ -169,6 +185,8 @@ export default function ServicesPage() {
       category: isCustomCategory ? 'Autres' : serviceCategory,
     })
     setCustomCategory(isCustomCategory ? serviceCategory : '')
+    setPromoPrice(service.promo_price != null ? String(service.promo_price) : '')
+    setPromoEndsAt(service.promo_ends_at ? service.promo_ends_at.slice(0, 10) : '')
     setShowForm(true)
     setShowPredefined(false)
   }
@@ -262,6 +280,8 @@ export default function ServicesPage() {
                 setShowPredefined(false)
                 setEditingService(null)
                 setCustomCategory('')
+                setPromoPrice('')
+                setPromoEndsAt('')
                 setFormData({
                   name: '',
                   description: '',
@@ -325,8 +345,7 @@ export default function ServicesPage() {
                                   {service.duration} min
                                 </span>
                                 <span className="flex items-center">
-                                  <Euro className="w-3 h-3 mr-1" />
-                                  {service.suggestedPrice}DA
+                                  {formatDA(service.suggestedPrice)}
                                 </span>
                               </div>
                             </div>
@@ -443,11 +462,49 @@ export default function ServicesPage() {
                       type="number"
                       value={formData.price}
                       onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                      placeholder="25"
+                      placeholder="1500"
                       min="0"
-                      step="0.01"
+                      step="1"
                       required
                     />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-nude-200 bg-nude-50/60 p-4">
+                  <p className="text-sm font-semibold text-gray-900 mb-1">Promotion (optionnel)</p>
+                  <p className="text-xs text-gray-500 mb-3">
+                    Le prix normal sera barré sur votre page, avec un badge de réduction.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Prix promo (DA)</label>
+                      <Input
+                        type="number"
+                        value={promoPrice}
+                        onChange={(e) => setPromoPrice(e.target.value)}
+                        placeholder="Laisser vide = pas de promo"
+                        min="0"
+                        step="1"
+                      />
+                      {promoPrice !== '' && Number(promoPrice) < formData.price && formData.price > 0 && (
+                        <p className="text-xs text-nude-700 font-semibold mt-1">
+                          Réduction : -{Math.round(((formData.price - Number(promoPrice)) / formData.price) * 100)} %
+                        </p>
+                      )}
+                      {promoPrice !== '' && Number(promoPrice) >= formData.price && (
+                        <p className="text-xs text-red-600 mt-1">Doit être inférieur au prix normal.</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Fin de la promo</label>
+                      <Input
+                        type="date"
+                        value={promoEndsAt}
+                        onChange={(e) => setPromoEndsAt(e.target.value)}
+                        disabled={promoPrice === ''}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Vide = jusqu&apos;à ce que vous la retiriez.</p>
+                    </div>
                   </div>
                 </div>
 
@@ -563,9 +620,18 @@ export default function ServicesPage() {
                             <Clock className="w-4 h-4 mr-1" />
                             {service.duration} min
                           </span>
-                          <span className="flex items-center">
-                            <Euro className="w-4 h-4 mr-1" />
-                            {service.price}DA
+                          <span className="flex items-center gap-1.5">
+                            {isPromoActive(service) ? (
+                              <>
+                                <span className="font-semibold text-gray-900">{formatDA(Number(service.promo_price))}</span>
+                                <span className="line-through text-gray-400">{formatDA(service.price)}</span>
+                                <span className="px-1.5 py-0.5 rounded bg-nude-600 text-white text-[11px] font-bold">
+                                  -{discountPercent(service)}%
+                                </span>
+                              </>
+                            ) : (
+                              formatDA(service.price)
+                            )}
                           </span>
                         </div>
 

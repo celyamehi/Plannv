@@ -3,40 +3,38 @@
 import { motion } from "framer-motion"
 import Link from "next/link"
 import Image from "next/image"
-import { Sparkles, Hand, Heart, Scissors, ArrowRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 const categories = [
   {
     name: "Institut de beauté",
     description: "Soin visage, épilation, maquillage & bien-être...",
     image: "/images/categories/institut.jpg",
-    icon: Sparkles,
-    href: "/search?category=institut",
-    accentColor: "from-rose-500/30 to-nude-700/80"
+    href: "/search?category=institut"
   },
   {
     name: "Manucure & Pédicure",
     description: "Pose vernis, faux ongles, nail art, soins mains & pieds...",
     image: "/images/categories/manucure.jpg",
-    icon: Hand,
-    href: "/search?category=manucure",
-    accentColor: "from-pink-500/30 to-warm-700/80"
+    href: "/search?category=manucure"
   },
   {
     name: "Spa",
     description: "Massage relaxant, hammam traditionnel, détente...",
     image: "/images/categories/spa.jpg",
-    icon: Heart,
-    href: "/search?category=spa",
-    accentColor: "from-cyan-500/30 to-teal-800/80"
+    href: "/search?category=spa"
   },
   {
     name: "Barbier",
     description: "Taille de barbe, coupe homme, traçage & soins...",
     image: "/images/categories/barbier.jpg",
-    icon: Scissors,
-    href: "/search?category=barbier",
-    accentColor: "from-amber-500/30 to-slate-900/85"
+    href: "/search?category=barbier"
+  },
+  {
+    name: "Médecine esthétique",
+    description: "Injections, PRP, peeling médical, laser, mésothérapie...",
+    image: "/images/categories/medecine-esthetique.jpg",
+    href: "/search?category=medecine_esthetique"
   }
 ]
 
@@ -58,14 +56,12 @@ export default function CategoriesSectionAlgeria() {
             Trouvez votre établissement beauté
           </h2>
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-            Explorez nos catégories et trouvez les meilleurs professionnels près de chez vous en Algérie
+            Choisissez une catégorie et trouvez un professionnel près de chez vous
           </p>
         </motion.div>
 
-        {/* 4 Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
           {categories.map((category, index) => {
-            const Icon = category.icon
             return (
               <motion.div
                 key={category.name}
@@ -95,20 +91,10 @@ export default function CategoriesSectionAlgeria() {
                     {/* Layer 1: Dark gradient overlay on top of image */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/20 z-10 group-hover:from-black/95 transition-colors duration-500 pointer-events-none" />
                     
-                    {/* Layer 2: Subtle color tint overlay */}
-                    <div className={`absolute inset-0 bg-gradient-to-br ${category.accentColor} opacity-25 group-hover:opacity-40 transition-opacity duration-500 z-10 pointer-events-none`} />
 
                     {/* Layer 3: Foreground Interactive Content */}
                     <div className="relative z-20 flex flex-col justify-between h-full p-6">
-                      {/* Top Tag & Number */}
-                      <div className="flex items-center justify-between">
-                        <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/25 flex items-center justify-center text-white shadow-sm group-hover:scale-110 group-hover:bg-white group-hover:text-nude-800 transition-all duration-300">
-                          <Icon className="w-6 h-6" />
-                        </div>
-                        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-black/40 backdrop-blur-md text-white/90 border border-white/10">
-                          0{index + 1}
-                        </span>
-                      </div>
+                      <div />
 
                       {/* Bottom Content & Explorer Button on Hover */}
                       <div className="pt-4 flex flex-col justify-end">

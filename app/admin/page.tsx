@@ -814,6 +814,12 @@ export default function AdminDashboard() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4">
+              <a
+                href="/admin/salons"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-nude-700 hover:bg-nude-800 rounded-lg shadow-sm"
+              >
+                Salons préinscrits
+              </a>
               <button
                 onClick={fetchData}
                 className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-nude-700 hover:bg-nude-50 rounded-lg transition-colors border border-gray-200 bg-white shadow-sm"

@@ -12,6 +12,8 @@ import { Save, Building, Phone, Mail, MapPin, Globe, Clock, LogOut } from 'lucid
 import ProSidebar from '../../../components/layout/ProSidebar'
 import { ImageUploader } from '../../../components/ui/ImageUploader'
 import LocationPicker from '../../../components/ui/LocationPicker'
+import OpeningHoursEditor, { DEFAULT_HOURS, parseOpeningHours, openingHoursError, type OpeningHours } from '../../../components/pro/OpeningHoursEditor'
+import { validateSalonLocation } from '../../../lib/location-validation'
 
 export default function ProSettingsPage() {
   const router = useRouter()
@@ -38,7 +40,7 @@ export default function ProSettingsPage() {
     phone: '',
     email: '',
     website: '',
-    opening_hours: '',
+    opening_hours: DEFAULT_HOURS as OpeningHours,
     cover_image_url: '',
     gallery: [] as string[]
   })
@@ -96,7 +98,7 @@ export default function ProSettingsPage() {
           phone: estData.phone || '',
           email: estData.email || '',
           website: estData.website || '',
-          opening_hours: estData.opening_hours || '',
+          opening_hours: parseOpeningHours(estData.opening_hours),
           cover_image_url: estData.cover_image_url || '',
           gallery: estData.gallery || []
         })
@@ -136,6 +138,16 @@ export default function ProSettingsPage() {
   }
 
   const handleEstablishmentUpdate = async () => {
+    const locationError = validateSalonLocation(establishmentData)
+    if (locationError) {
+      alert(locationError)
+      return
+    }
+    const hoursError = openingHoursError(establishmentData.opening_hours)
+    if (hoursError) {
+      alert(hoursError)
+      return
+    }
     setSaving(true)
     try {
       if (!establishment) return
@@ -345,13 +357,11 @@ export default function ProSettingsPage() {
                 />
               </div>
               <div>
-                <Label htmlFor="openingHours">Horaires d'ouverture</Label>
-                <Textarea
-                  id="openingHours"
+                <Label>Horaires d&apos;ouverture du salon</Label>
+                <p className="text-xs text-gray-500 mb-2">Affichés sur votre page (« Ouvert • Ferme à 18:00 »).</p>
+                <OpeningHoursEditor
                   value={establishmentData.opening_hours}
-                  onChange={(e) => setEstablishmentData({...establishmentData, opening_hours: e.target.value})}
-                  placeholder="Lundi: 9h-18h&#10;Mardi: 9h-18h&#10;..."
-                  rows={4}
+                  onChange={(v) => setEstablishmentData({ ...establishmentData, opening_hours: v })}
                 />
               </div>
 

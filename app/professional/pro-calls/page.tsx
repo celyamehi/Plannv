@@ -101,14 +101,17 @@ export default function ProCallsPage() {
       const { data: appointments, error } = await query
       if (error) throw error
 
+      // Supabase peut renvoyer une relation sous forme d'objet ou de tableau
+      const one = <T,>(v: T | T[] | null | undefined): T | undefined => (Array.isArray(v) ? v[0] : v ?? undefined)
+
       const callItems: CallItem[] = (appointments || []).map(apt => ({
         id: apt.id,
         client_name: apt.guest_name || 'Client',
         client_phone: apt.guest_phone || '',
-        service_name: apt.services?.name || '',
+        service_name: one(apt.services)?.name || '',
         appointment_time: apt.start_time.substring(0, 5),
         appointment_date: apt.appointment_date,
-        staff_name: `${apt.staff_members?.first_name || ''} ${apt.staff_members?.last_name || ''}`.trim(),
+        staff_name: `${one(apt.staff_members)?.first_name || ''} ${one(apt.staff_members)?.last_name || ''}`.trim(),
         status: apt.status as CallItem['status'],
         notes: apt.client_notes,
         call_attempts: 0

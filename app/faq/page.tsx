@@ -1,4 +1,5 @@
 "use client"
+import SiteFooter from '@/components/layout/SiteFooter'
 
 import { useState } from "react"
 import Link from "next/link"
@@ -12,7 +13,7 @@ const faqData = [
     questions: [
       {
         q: "Comment réserver un rendez-vous ?",
-        a: "C'est simple ! Recherchez un salon ou une prestation, choisissez votre créneau horaire, confirmez avec votre numéro de téléphone et c'est fait. Vous recevrez une confirmation par SMS."
+        a: "C'est simple ! Recherchez un salon ou une prestation, choisissez votre créneau horaire, confirmez avec votre numéro de téléphone et c'est fait. Vous verrez votre rendez-vous dans votre espace client dès que le salon l'aura confirmé."
       },
       {
         q: "La réservation est-elle gratuite ?",
@@ -20,15 +21,15 @@ const faqData = [
       },
       {
         q: "Puis-je annuler ou modifier mon rendez-vous ?",
-        a: "Oui, vous pouvez annuler ou modifier votre rendez-vous depuis le lien reçu par SMS ou en contactant directement le salon. Nous vous recommandons de prévenir au moins 24h à l'avance."
+        a: "Oui, vous pouvez annuler ou modifier votre rendez-vous depuis votre espace client ou en contactant directement le salon. Nous vous recommandons de prévenir au moins 24h à l'avance."
       },
       {
         q: "Comment recevoir un rappel de mon rendez-vous ?",
-        a: "Vous recevez automatiquement un SMS de rappel 24h avant votre rendez-vous. Assurez-vous d'avoir renseigné un numéro de téléphone valide."
+        a: "Le salon peut vous envoyer un rappel sur WhatsApp avant votre rendez-vous. Assurez-vous d'avoir renseigné un numéro de téléphone valide."
       },
       {
         q: "Comment laisser un avis sur un salon ?",
-        a: "Après votre rendez-vous, vous recevrez un SMS vous invitant à noter votre expérience. Vos avis aident les autres clients à choisir !"
+        a: "Après votre rendez-vous, vous pouvez noter votre expérience depuis votre espace client. Vos avis aident les autres clients à choisir !"
       }
     ]
   },
@@ -48,8 +49,8 @@ const faqData = [
         a: "Depuis votre tableau de bord professionnel, vous avez accès à votre planning, vos réservations, vos clients et vos statistiques en temps réel."
       },
       {
-        q: "Les rappels SMS sont-ils inclus ?",
-        a: "Oui, les rappels SMS automatiques sont inclus pour réduire les rendez-vous manqués. Vos clients reçoivent un rappel 24h avant leur rendez-vous."
+        q: "Les rappels WhatsApp sont-ils inclus ?",
+        a: "Oui. Depuis votre agenda, un bouton ouvre WhatsApp avec un message de rappel déjà rédigé pour votre cliente : vous n'avez plus qu'à l'envoyer. C'est le moyen le plus simple de réduire les rendez-vous manqués."
       },
       {
         q: "Puis-je gérer plusieurs employés ?",
@@ -203,11 +204,7 @@ export default function FAQPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 bg-gray-50 py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} Kalendo. Tous droits réservés. 🇩🇿</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

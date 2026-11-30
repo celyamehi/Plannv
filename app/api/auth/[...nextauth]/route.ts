@@ -11,6 +11,12 @@ const handler = NextAuth({
       const supabase = createRouteHandlerClient({ cookies })
       const { data: { user } } = await supabase.auth.getUser()
       session.user = user
+        ? {
+            name: (user.user_metadata?.full_name as string | undefined) ?? null,
+            email: user.email ?? null,
+            image: (user.user_metadata?.avatar_url as string | undefined) ?? null,
+          }
+        : undefined
       return session
     },
   },

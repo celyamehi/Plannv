@@ -438,6 +438,7 @@ export async function sendWelcomeEmail({
       },
       body: JSON.stringify({
         from: fromAddress,
+        reply_to: 'kalendodz@gmail.com',
         to: [to],
         subject: subject,
         html: html

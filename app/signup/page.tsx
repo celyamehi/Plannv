@@ -1,5 +1,10 @@
 'use client'
 
+import AuthTopBar from '@/components/auth/AuthTopBar'
+import { useLeaveConfirm } from '@/components/auth/LeaveConfirm'
+import TermsCheckbox from '@/components/legal/TermsCheckbox'
+import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
+import { normalizePhone } from '@/lib/phone'
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -27,6 +32,12 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [termsError, setTermsError] = useState(false)
+
+  // Inscription commencée : demander confirmation avant de quitter la page
+  const started = !success && !!userType && !!(fullName || email || phone || password || confirmPassword)
+  const { navigate, dialog: leaveDialog } = useLeaveConfirm(started)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -42,6 +53,13 @@ export default function SignupPage() {
 
     console.log('🔍 SIGNUP - Type sélectionné:', userType)
 
+    if (!acceptedTerms) {
+      setTermsError(true)
+      setError(TERMS_REQUIRED_MESSAGE)
+      setLoading(false)
+      return
+    }
+
     // Validation
     if (password !== confirmPassword) {
       setError('Les mots de passe ne correspondent pas')
@@ -55,6 +73,13 @@ export default function SignupPage() {
       return
     }
 
+    const normalizedPhone = normalizePhone(phone)
+    if (!normalizedPhone) {
+      setError('Numéro de téléphone invalide (ex : 0551 23 45 67). Il sert au salon pour confirmer vos rendez-vous.')
+      setLoading(false)
+      return
+    }
+
     try {
       // Créer le compte
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -62,8 +87,9 @@ export default function SignupPage() {
         password,
         options: {
           data: {
+            ...termsAcceptanceMetadata(),
             full_name: fullName,
-            phone: phone,
+            phone: normalizedPhone,
           }
         }
       })
@@ -94,7 +120,7 @@ export default function SignupPage() {
             .from('profiles')
             .update({
               full_name: fullName,
-              phone: phone,
+              phone: normalizedPhone,
               user_type: userType,
             })
             .eq('id', data.user.id)
@@ -115,7 +141,7 @@ export default function SignupPage() {
               id: data.user.id,
               email: email,
               full_name: fullName,
-              phone: phone,
+              phone: normalizedPhone,
               user_type: userType,
             })
 
@@ -168,22 +194,12 @@ export default function SignupPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
-        <header className="bg-white border-b border-gray-100">
-          <div className="max-w-7xl mx-auto px-4 py-4">
-            <Link href="/" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm">Retour à l'accueil</span>
-            </Link>
-          </div>
-        </header>
+        <AuthTopBar onNavigate={navigate} />
 
         <main className="flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-4xl">
             {/* Logo et titre */}
             <div className="text-center mb-10">
-              <Link href="/" className="inline-flex items-center justify-center mb-6">
-                <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-              </Link>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Créer votre compte</h1>
               <p className="text-gray-500">Choisissez votre type de compte pour continuer</p>
             </div>
@@ -268,25 +284,13 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <button 
-            onClick={() => setUserType(null)}
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">Changer de type de compte</span>
-          </button>
-        </div>
-      </header>
+      <AuthTopBar onNavigate={navigate} backLabel="Changer de type de compte" onBack={() => setUserType(null)} />
+      {leaveDialog}
 
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Logo et titre */}
           <div className="text-center mb-8">
-            <Link href="/" className="inline-flex items-center justify-center mb-6">
-              <Image src="/logo.png" alt="Kalendo" width={200} height={70} className="h-16 w-auto" />
-            </Link>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full mb-4">
               {userType === 'professional' ? (
                 <Building className="w-4 h-4 text-warm-600" />
@@ -332,10 +336,30 @@ export default function SignupPage() {
 
                 {/* Bouton Google */}
                 <div className="mb-5">
+                  <div className="mb-4">
+                    <TermsCheckbox
+                      checked={acceptedTerms}
+                      onChange={(v) => {
+                        setAcceptedTerms(v)
+                        if (v) {
+                          setTermsError(false)
+                          setError(null)
+                        }
+                      }}
+                      audience={userType === 'professional' ? 'pro' : 'client'}
+                      error={termsError}
+                    />
+                  </div>
                   <GoogleAuthButton
                     userType={userType || 'client'}
                     redirectedFrom={redirectedFrom}
                     onError={(msg) => setError(msg)}
+                    beforeStart={() => {
+                      if (acceptedTerms) return true
+                      setTermsError(true)
+                      setError(TERMS_REQUIRED_MESSAGE)
+                      return false
+                    }}
                   />
                   <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-px bg-gray-200"></div>
@@ -378,10 +402,11 @@ export default function SignupPage() {
 
                 <div>
                   <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-                    Téléphone
+                    Téléphone *
                   </label>
                   <input
                     id="phone"
+                    required
                     type="tel"
                     placeholder="06 12 34 56 78"
                     value={phone}

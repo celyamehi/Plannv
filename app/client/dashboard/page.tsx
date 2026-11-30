@@ -180,104 +180,49 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Main Content */}
-      <main className="px-4 py-8">
-        {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
-            Bienvenue {fullName} 👋
-          </h1>
-          <p className="text-gray-600">
-            Voici votre espace personnel pour gérer vos rendez-vous beauté
-          </p>
+      <main className="px-4 py-8 max-w-4xl">
+        {/* Accueil + action principale */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold mb-1">Bonjour {fullName}</h1>
+            <p className="text-gray-600">Vos rendez-vous beauté, au même endroit.</p>
+          </div>
+          <Link href="/search" className="shrink-0">
+            <Button className="w-full sm:w-auto bg-nude-700 hover:bg-nude-800">
+              <Calendar className="w-4 h-4 mr-2" />
+              Réserver un rendez-vous
+            </Button>
+          </Link>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid md:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Rendez-vous à venir</p>
-                  <p className="text-3xl font-bold">{upcomingAppointments.length}</p>
-                </div>
-                <Calendar className="w-8 h-8 text-nude-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Ce mois-ci</p>
-                  <p className="text-3xl font-bold">
-                    {thisMonthCount}
-                  </p>
-                </div>
-                <Clock className="w-8 h-8 text-nude-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Favoris</p>
-                  <p className="text-3xl font-bold">{favoritesCount}</p>
-                </div>
-                <Star className="w-8 h-8 text-nude-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Salons visités</p>
-                  <p className="text-3xl font-bold">{visitedSalonsCount}</p>
-                </div>
-                <MapPin className="w-8 h-8 text-nude-600" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Upcoming Appointments */}
+        {/* Prochains rendez-vous en premier */}
         <Card>
           <CardHeader>
             <CardTitle>Vos prochains rendez-vous</CardTitle>
-            <CardDescription>
-              Ne manquez aucun de vos rendez-vous beauté
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {upcomingAppointments.length === 0 ? (
-              <div className="text-center py-8">
-                <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <div className="text-center py-6">
+                <Calendar className="w-10 h-10 text-gray-300 mx-auto mb-3" />
                 <p className="text-gray-600">Aucun rendez-vous à venir</p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Réservez votre premier rendez-vous dès maintenant !
-                </p>
-                <Link href="/search" className="inline-block mt-4">
-                  <Button className="bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    Réserver un rendez-vous
-                  </Button>
+                <Link href="/search" className="inline-block mt-3 text-sm font-semibold text-nude-700 hover:underline">
+                  Trouver un salon
                 </Link>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {upcomingAppointments.map((appointment: any) => (
-                  <div key={appointment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <Link
+                    key={appointment.id}
+                    href="/client/appointments"
+                    className="flex items-center justify-between p-4 border rounded-lg hover:border-nude-300 transition-colors"
+                  >
                     <div className="flex items-center space-x-4">
                       <div className="text-sm">
                         <p className="font-medium">
-                          {new Date(appointment.appointment_date).toLocaleDateString('fr-FR')}
+                          {new Date(appointment.appointment_date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
                         </p>
-                        <p className="text-gray-600">{appointment.start_time}</p>
+                        <p className="text-gray-600">{String(appointment.start_time || '').slice(0, 5)}</p>
                       </div>
                       <div>
                         <p className="font-medium">{appointment.service?.name}</p>
@@ -285,7 +230,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium">{appointment.service?.price}DA</p>
+                      <p className="font-medium">{appointment.total_price ?? appointment.service?.price} DA</p>
                       <span className={`inline-block px-2 py-1 text-xs rounded-full ${appointment.status === 'confirmed'
                         ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800'
@@ -293,57 +238,29 @@ export default function DashboardPage() {
                         {appointment.status === 'confirmed' ? 'Confirmé' : 'En attente'}
                       </span>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Quick Actions */}
-        <div className="grid md:grid-cols-2 gap-6 mt-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Actions rapides</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Link href="/search">
-                <Button className="w-full bg-gradient-to-r from-nude-600 to-warm-600">
-                  <Calendar className="w-4 h-4 mr-2" />
-                  Nouveau rendez-vous
-                </Button>
-              </Link>
-              <div className="grid grid-cols-2 gap-4">
-                <Link href="/client/appointments" className="text-sm font-medium text-nude-600 hover:text-nude-700">
-                  Voir tous les rendez-vous
-                </Link>
-                <Link href="/client/favorites">
-                  <Button className="w-full" variant="outline">
-                    Mes favoris
-                  </Button>
-                </Link>
+        {/* Chiffres, en compact */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+          {[
+            { label: 'À venir', value: upcomingAppointments.length, icon: Calendar, href: '/client/appointments' },
+            { label: 'Ce mois-ci', value: thisMonthCount, icon: Clock, href: '/client/appointments' },
+            { label: 'Favoris', value: favoritesCount, icon: Star, href: '/client/favorites' },
+            { label: 'Salons visités', value: visitedSalonsCount, icon: MapPin, href: '/client/history' },
+          ].map((item) => (
+            <Link key={item.label} href={item.href} className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between hover:border-nude-300 transition-colors">
+              <div>
+                <p className="text-xs text-gray-500">{item.label}</p>
+                <p className="text-xl font-bold">{item.value}</p>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Recommandations</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="p-3 bg-nude-50 rounded-lg">
-                  <p className="text-sm font-medium text-nude-800">Découvrez les salons près de chez vous</p>
-                  <p className="text-xs text-nude-700 mt-1">Trouvez les meilleurs professionnels de la beauté</p>
-                </div>
-                <Link href="/search" className="block">
-                  <Button variant="outline" className="w-full">
-                    Explorer les salons
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+              <item.icon className="w-5 h-5 text-nude-600" />
+            </Link>
+          ))}
         </div>
       </main>
     </div>

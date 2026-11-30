@@ -7,7 +7,8 @@ import { supabase } from '@/lib/supabase/client'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Settings, Lock, Mail, Trash2, LogOut, Shield, X } from 'lucide-react'
+import { Settings, Lock, Mail, Trash2, LogOut, Shield, X, User } from 'lucide-react'
+import { normalizePhone } from '@/lib/phone'
 
 export default function ClientSettingsPage() {
     const router = useRouter()
@@ -21,6 +22,12 @@ export default function ClientSettingsPage() {
     const [passwordError, setPasswordError] = useState('')
     const [emailError, setEmailError] = useState('')
     const [successMessage, setSuccessMessage] = useState('')
+    // Profil (nom + téléphone)
+    const [userId, setUserId] = useState<string | null>(null)
+    const [fullName, setFullName] = useState('')
+    const [phone, setPhone] = useState('')
+    const [profileError, setProfileError] = useState('')
+    const [savingProfile, setSavingProfile] = useState(false)
 
     useEffect(() => {
         checkAuth()
@@ -41,9 +48,46 @@ export default function ClientSettingsPage() {
                 .single()
 
             setProfile(profileData)
+
+            const { data: me } = await supabase
+                .from('profiles')
+                .select('full_name, phone')
+                .eq('id', session.user.id)
+                .single()
+            setUserId(session.user.id)
+            setFullName(me?.full_name || '')
+            setPhone(me?.phone || '')
         } catch (error) {
             console.error('Erreur:', error)
         }
+    }
+
+    const handleProfileSave = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setProfileError('')
+        setSuccessMessage('')
+        if (!userId) return
+        if (!fullName.trim()) {
+            setProfileError("Merci d'indiquer votre nom.")
+            return
+        }
+        const normalized = normalizePhone(phone)
+        if (!normalized) {
+            setProfileError('Numéro de téléphone invalide (ex : 0551 23 45 67).')
+            return
+        }
+        setSavingProfile(true)
+        const { error } = await supabase
+            .from('profiles')
+            .update({ full_name: fullName.trim(), phone: normalized, updated_at: new Date().toISOString() })
+            .eq('id', userId)
+        setSavingProfile(false)
+        if (error) {
+            setProfileError("Impossible d'enregistrer : " + error.message)
+            return
+        }
+        setPhone(normalized)
+        setSuccessMessage('Vos informations ont été mises à jour.')
     }
 
     const handlePasswordChange = async (e: React.FormEvent) => {
@@ -113,11 +157,16 @@ export default function ClientSettingsPage() {
             const { data: { session } } = await supabase.auth.getSession()
             if (!session) return
 
-            const { data: clientData } = await supabase
-                .from('clients')
+            const { data: profileData } = await supabase
+                .from('profiles')
                 .select('*')
                 .eq('id', session.user.id)
                 .single()
+
+            const { data: reviews } = await supabase
+                .from('reviews')
+                .select('*')
+                .eq('client_id', session.user.id)
 
             const { data: appointments } = await supabase
                 .from('appointments')
@@ -130,9 +179,11 @@ export default function ClientSettingsPage() {
                 .eq('client_id', session.user.id)
 
             const exportData = {
-                profile: clientData,
+                profile: profileData,
+                account: { email: session.user.email, created_at: session.user.created_at },
                 appointments: appointments || [],
                 favorites: favorites || [],
+                reviews: reviews || [],
                 exportDate: new Date().toISOString()
             }
 
@@ -169,9 +220,26 @@ export default function ClientSettingsPage() {
 
         setLoading(true)
         try {
-            alert('La suppression de compte sera bientôt disponible.')
+            const { data: { session } } = await supabase.auth.getSession()
+            if (!session) {
+                router.push('/login')
+                return
+            }
+            const res = await fetch('/api/account/delete', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${session.access_token}` },
+            })
+            const body = await res.json().catch(() => ({}))
+            if (!res.ok) {
+                alert(body.error || 'Impossible de supprimer le compte pour le moment.')
+                return
+            }
+            await supabase.auth.signOut()
+            alert('Votre compte a été supprimé.')
+            router.push('/')
         } catch (error) {
-            console.error('Erreur:', error)
+            console.error('Erreur suppression compte:', error)
+            alert('Impossible de supprimer le compte pour le moment.')
         } finally {
             setLoading(false)
         }
@@ -188,6 +256,39 @@ export default function ClientSettingsPage() {
             )}
 
             <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center">
+                            <User className="w-5 h-5 mr-2" />
+                            Mes informations
+                        </CardTitle>
+                        <CardDescription>
+                            Votre téléphone permet au salon de confirmer vos rendez-vous et de vous envoyer un rappel WhatsApp.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={handleProfileSave} className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label htmlFor="full-name" className="block text-sm font-medium mb-1">Nom complet</label>
+                                    <Input id="full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                                </div>
+                                <div>
+                                    <label htmlFor="phone" className="block text-sm font-medium mb-1">Téléphone</label>
+                                    <Input id="phone" type="tel" placeholder="0551 23 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                                    {!phone && (
+                                        <p className="text-xs text-amber-700 mt-1">Ajoutez votre numéro pour recevoir les rappels.</p>
+                                    )}
+                                </div>
+                            </div>
+                            {profileError && <p className="text-sm text-red-600">{profileError}</p>}
+                            <Button type="submit" disabled={savingProfile}>
+                                {savingProfile ? 'Enregistrement…' : 'Enregistrer'}
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center">

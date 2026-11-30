@@ -47,6 +47,14 @@ export default function RatingStats({ establishmentId }: RatingStatsProps) {
         )
     }
 
+    if (stats.totalReviews === 0) {
+        return (
+            <span className="inline-block px-2 py-0.5 rounded-full bg-nude-100 text-nude-700 text-xs font-semibold">
+                Nouveau · pas encore d&apos;avis
+            </span>
+        )
+    }
+
     return (
         <div className="flex items-center">
             <Star className="w-5 h-5 text-yellow-400 fill-yellow-400 mr-1" />

@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase/client'
-import { Plus, Edit, Trash2, Clock, Check } from 'lucide-react'
+import { Plus, Edit, Trash2, Clock, Check, Percent } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Textarea } from '../../../components/ui/textarea'
 import ProSidebar from '../../../components/layout/ProSidebar'
+import BulkPromo from '../../../components/pro/BulkPromo'
 import { isPromoActive, discountPercent, formatDA } from '../../../lib/promo'
 import { PREDEFINED_SERVICES, CATEGORIES_BY_TYPE, PreDefinedService } from '../../../lib/predefined-services'
 
@@ -44,6 +45,7 @@ export default function ServicesPage() {
   const [customCategory, setCustomCategory] = useState('')
   // Promo (optionnelle) : prix réduit + date de fin
   const [promoPrice, setPromoPrice] = useState('')
+  const [showBulkPromo, setShowBulkPromo] = useState(false)
   const [promoEndsAt, setPromoEndsAt] = useState('')
 
   useEffect(() => {
@@ -254,17 +256,32 @@ export default function ServicesPage() {
 
   return (
     <ProSidebar>
-      <div className="p-8">
-        <div className="flex items-center justify-between mb-8">
+      <div className="p-4 sm:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold mb-2">Gestion des services</h1>
             <p className="text-gray-600">Créez et gérez vos prestations</p>
           </div>
-          <div className="flex space-x-3">
+          <div className="flex flex-wrap gap-3">
+            {services.length > 0 && (
+              <Button
+                onClick={() => {
+                  setShowBulkPromo(!showBulkPromo)
+                  setShowForm(false)
+                  setShowPredefined(false)
+                }}
+                variant="outline"
+                className="border-nude-600 text-nude-600"
+              >
+                <Percent className="w-4 h-4 mr-2" />
+                Promo groupée
+              </Button>
+            )}
             {predefinedServices.length > 0 && (
               <Button
                 onClick={() => {
                   setShowPredefined(!showPredefined)
+                  setShowBulkPromo(false)
                   setShowForm(false)
                 }}
                 variant="outline"
@@ -278,6 +295,7 @@ export default function ServicesPage() {
               onClick={() => {
                 setShowForm(!showForm)
                 setShowPredefined(false)
+                setShowBulkPromo(false)
                 setEditingService(null)
                 setCustomCategory('')
                 setPromoPrice('')
@@ -298,6 +316,9 @@ export default function ServicesPage() {
             </Button>
           </div>
         </div>
+
+        {/* Promo sur plusieurs prestations */}
+        {showBulkPromo && <BulkPromo services={services} onDone={fetchServices} onClose={() => setShowBulkPromo(false)} />}
 
         {/* Services pré-définis */}
         {showPredefined && (

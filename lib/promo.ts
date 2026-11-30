@@ -43,3 +43,14 @@ export function maxDiscount(services: PromoFields[]): number {
 export function formatDA(value: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(Math.round(value))} DA`
 }
+
+/** Prix promo pour une réduction en %, arrondi à 10 DA (à 1 DA sous 100 DA). null si impossible. */
+export function promoPriceFromPercent(price: number, percent: number): number | null {
+  if (!(price > 0) || !(percent > 0) || !(percent < 100)) return null
+  const raw = price * (1 - percent / 100)
+  const step = price >= 100 ? 10 : 1
+  const rounded = Math.round(raw / step) * step
+  // L'arrondi ne doit ni annuler la promo, ni donner un prix nul
+  if (rounded >= price) return Math.floor(raw) > 0 && Math.floor(raw) < price ? Math.floor(raw) : null
+  return rounded > 0 ? rounded : null
+}

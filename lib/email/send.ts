@@ -20,7 +20,7 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || 'Kalendo <onboarding@resend.dev>', to: [to], subject, html }),
+    body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || 'Kalendo <onboarding@resend.dev>', to: [to], reply_to: 'kalendodz@gmail.com', subject, html }),
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))

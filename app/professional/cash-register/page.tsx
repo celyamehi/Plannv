@@ -53,6 +53,7 @@ export default function CashRegisterPage() {
   const [appointment, setAppointment] = useState<Appointment | null>(null)
   const [todayTransactions, setTodayTransactions] = useState<Transaction[]>([])
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([])
+  const [tipsOnly, setTipsOnly] = useState(false)
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash')
   const [tip, setTip] = useState<string>('')
@@ -448,7 +449,17 @@ export default function CashRegisterPage() {
   const tipsOf = (method?: string) =>
     filteredTransactions.filter(t => !method || t.payment_method === method).reduce((sum, t) => sum + Number(t.tip_amount || 0), 0)
 
+  // Filtre « Pourboires uniquement » : mêmes dates et collaborateur, seuls les paiements avec pourboire
+  const tipTransactions = filteredTransactions.filter(t => Number(t.tip_amount || 0) > 0)
+  const visibleTransactions = tipsOnly ? tipTransactions : filteredTransactions
+
+  const tipCount = (method?: string) => {
+    const n = tipTransactions.filter(t => !method || t.payment_method === method).length
+    return `${n} pourboire${n > 1 ? 's' : ''}`
+  }
+
   const resetFilters = () => {
+    setTipsOnly(false)
     setSelectedStaffId('all')
     setStartDate('')
     setEndDate('')
@@ -597,50 +608,51 @@ export default function CashRegisterPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                {startDate || endDate ? 'Total filtré' : 'Total du jour'}
+                {tipsOnly ? 'Total des pourboires' : startDate || endDate ? 'Total filtré' : 'Total du jour'}
               </CardTitle>
               <DollarSign className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
-                {calculateTotal().toFixed(2)}DA
+                {(tipsOnly ? tipsOf() : calculateTotal()).toFixed(2)}DA
               </div>
               <p className="text-xs text-muted-foreground">
-                {filteredTransactions.length} transactions
+                {tipsOnly ? tipCount() : `${filteredTransactions.length} transactions`}
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Espèces</CardTitle>
+              <CardTitle className="text-sm font-medium">{tipsOnly ? 'Pourboires en espèces' : 'Espèces'}</CardTitle>
               <DollarSign className="h-4 w-4 text-blue-600" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-blue-600">
-                {calculateByMethod('cash').toFixed(2)}DA
+                {(tipsOnly ? tipsOf('cash') : calculateByMethod('cash')).toFixed(2)}DA
               </div>
               <p className="text-xs text-muted-foreground">
-                {filteredTransactions.filter(t => t.payment_method === 'cash').length} paiements
-                {tipsOf('cash') > 0 && ` · + ${tipsOf('cash').toFixed(2)}DA de pourboires`}
+                {tipsOnly ? tipCount('cash') : `${filteredTransactions.filter(t => t.payment_method === 'cash').length} paiements`}
+                {!tipsOnly && tipsOf('cash') > 0 && ` · + ${tipsOf('cash').toFixed(2)}DA de pourboires`}
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Carte</CardTitle>
+              <CardTitle className="text-sm font-medium">{tipsOnly ? 'Pourboires par carte' : 'Carte'}</CardTitle>
               <CreditCard className="h-4 w-4 text-nude-700" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-nude-700">{calculateByMethod('card').toFixed(2)}DA</div>
+              <div className="text-2xl font-bold text-nude-700">{(tipsOnly ? tipsOf('card') : calculateByMethod('card')).toFixed(2)}DA</div>
               <p className="text-xs text-muted-foreground">
-                {filteredTransactions.filter(t => t.payment_method === 'card').length} paiements
-                {tipsOf('card') > 0 && ` · + ${tipsOf('card').toFixed(2)}DA de pourboires`}
+                {tipsOnly ? tipCount('card') : `${filteredTransactions.filter(t => t.payment_method === 'card').length} paiements`}
+                {!tipsOnly && tipsOf('card') > 0 && ` · + ${tipsOf('card').toFixed(2)}DA de pourboires`}
               </p>
             </CardContent>
           </Card>
 
+          {!tipsOnly && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pourboires</CardTitle>
@@ -651,6 +663,7 @@ export default function CashRegisterPage() {
               <p className="text-xs text-muted-foreground">non compris dans le total</p>
             </CardContent>
           </Card>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -847,7 +860,7 @@ export default function CashRegisterPage() {
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center">
                   <Receipt className="w-5 h-5 mr-2" />
-                  {startDate || endDate ? 'Transactions filtrées' : 'Transactions du jour'}
+                  {tipsOnly ? 'Pourboires' : startDate || endDate ? 'Transactions filtrées' : 'Transactions du jour'}
                 </span>
                 <span className="text-sm font-normal text-gray-500">
                   {startDate || endDate 
@@ -856,11 +869,29 @@ export default function CashRegisterPage() {
                   }
                 </span>
               </CardTitle>
+              <div className="flex flex-wrap gap-2 pt-2" role="group" aria-label="Afficher">
+                {([[false, 'Tout'], [true, 'Pourboires uniquement']] as const).map(([value, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={tipsOnly === value}
+                    onClick={() => setTipsOnly(value)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm transition-colors ${
+                      tipsOnly === value
+                        ? 'border-nude-700 bg-nude-50 text-nude-800 font-semibold'
+                        : 'border-gray-200 text-gray-600 hover:border-nude-300'
+                    }`}
+                  >
+                    {value && <Heart className="w-4 h-4" />}
+                    {label}
+                  </button>
+                ))}
+              </div>
             </CardHeader>
             <CardContent>
-              {filteredTransactions.length > 0 ? (
+              {visibleTransactions.length > 0 ? (
                 <div className="space-y-3">
-                  {filteredTransactions.map((transaction) => (
+                  {visibleTransactions.map((transaction) => (
                     <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
                       <div className="flex-1">
                         <div className="flex items-center space-x-2 mb-1">
@@ -888,9 +919,9 @@ export default function CashRegisterPage() {
                       </div>
                       <div className="text-right">
                         <div className="font-semibold text-green-600">
-                          {transaction.amount.toFixed(2)}DA
+                          {(tipsOnly ? Number(transaction.tip_amount) : transaction.amount).toFixed(2)}DA
                         </div>
-                        {Number(transaction.tip_amount || 0) > 0 && (
+                        {!tipsOnly && Number(transaction.tip_amount || 0) > 0 && (
                           <div className="text-xs text-nude-700">+ {Number(transaction.tip_amount).toFixed(2)}DA pourboire</div>
                         )}
                         <div className="text-xs text-gray-500">
@@ -904,10 +935,12 @@ export default function CashRegisterPage() {
                 <div className="text-center py-8">
                   <Receipt className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    {startDate || endDate ? 'Aucune transaction trouvée' : 'Aucune transaction aujourd\'hui'}
+                    {tipsOnly ? 'Aucun pourboire' : startDate || endDate ? 'Aucune transaction trouvée' : 'Aucune transaction aujourd\'hui'}
                   </h3>
                   <p className="text-gray-600">
-                    {startDate || endDate 
+                    {tipsOnly
+                      ? 'Aucun paiement affiché ne comporte de pourboire'
+                      : startDate || endDate 
                       ? 'Essayez d\'ajuster les filtres pour voir les transactions'
                       : 'Les paiements apparaîtront ici'
                     }

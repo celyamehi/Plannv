@@ -23,6 +23,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.5",
     "@types/react-dropzone": "^4.2.2",
+    "@vercel/analytics": "^1.5.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
     "date-fns": "^3.0.0",

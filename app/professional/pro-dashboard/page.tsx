@@ -1,5 +1,6 @@
 'use client'
 
+import { appointmentStep, STEPS, type StepFields } from '@/lib/appointment-step'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -36,6 +37,7 @@ interface Apt {
   guest_phone: string | null
   client_id: string | null
   created_at: string | null
+  call_status?: string | null
   services?: { name: string; price: number } | null
   staff_members?: { first_name: string; last_name: string } | null
   client?: { full_name: string | null; phone: string | null }
@@ -63,6 +65,7 @@ export default function ProDashboardPage() {
   const [previousClientKeys, setPreviousClientKeys] = useState<Set<string>>(new Set())
   const [revenue, setRevenue] = useState({ month: 0, previous: 0 })
   const [setup, setSetup] = useState({ services: 0, staff: 0, slots: 0 })
+  const [loadError, setLoadError] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -108,15 +111,17 @@ export default function ProDashboardPage() {
         }
       }
 
-      const { data: establishments } = await supabase
+      const { data: establishments, error: salonError } = await supabase
         .from('establishments')
         .select('*')
         .eq('owner_id', session.user.id)
         .order('created_at', { ascending: false })
         .limit(1)
+      // Une erreur de lecture ne veut pas dire « pas de salon » : ne pas renvoyer vers l'inscription
+      if (salonError) throw salonError
       const est = establishments?.[0]
       if (!est) {
-        router.push('/professionals/signup')
+        router.replace(profileData.user_type === 'admin' ? '/admin' : '/professionals/signup')
         return
       }
       setProfile(profileData)
@@ -131,7 +136,7 @@ export default function ProDashboardPage() {
         supabase
           .from('appointments')
           .select(
-            'id, appointment_date, start_time, status, total_price, guest_name, guest_phone, client_id, created_at, services(name, price), staff_members(first_name, last_name)'
+            '*, services(name, price), staff_members(first_name, last_name)'
           )
           .eq('establishment_id', est.id)
           .gte('appointment_date', startPrevMonth)
@@ -195,6 +200,7 @@ export default function ProDashboardPage() {
       setRevenue({ month, previous })
     } catch (error) {
       console.error('Tableau de bord pro :', error)
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -213,6 +219,20 @@ export default function ProDashboardPage() {
   )
   const toConfirm = useMemo(
     () => appointments.filter((a) => a.status === 'pending' && !isAppointmentPast(a.appointment_date, a.start_time)),
+    [appointments]
+  )
+  // Réservations prises ces dernières 48 h, encore à venir
+  const recentBookings = useMemo(
+    () =>
+      appointments
+        .filter(
+          (a) =>
+            a.status === 'confirmed' &&
+            !!a.created_at &&
+            Date.now() - new Date(a.created_at).getTime() < 48 * 3600 * 1000 &&
+            !isAppointmentPast(a.appointment_date, a.start_time)
+        )
+        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')),
     [appointments]
   )
   const tomorrowList = useMemo(
@@ -301,6 +321,17 @@ export default function ProDashboardPage() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-4 text-center">
+        <p className="text-gray-700">Votre tableau de bord n&apos;a pas pu être chargé.</p>
+        <button onClick={() => window.location.reload()} className="bg-nude-700 hover:bg-nude-800 text-white font-semibold px-4 py-2.5 rounded-xl">
+          Réessayer
+        </button>
+      </div>
+    )
+  }
+
   const revenueChange = pctChange(revenue.month, revenue.previous)
   const firstName = (profile?.full_name || '').split(' ')[0]
 
@@ -353,7 +384,49 @@ export default function ProDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
           {/* À confirmer + demain (en premier sur téléphone) */}
           <div className="lg:col-span-2 lg:order-2 space-y-5">
-            <section className={`bg-white rounded-2xl border p-4 sm:p-5 ${toConfirm.length ? 'border-amber-300' : 'border-gray-200'}`}>
+            <section className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5">
+              <h2 className="font-bold text-gray-900 mb-2">Nouvelles réservations</h2>
+              {recentBookings.length === 0 ? (
+                <p className="text-sm text-gray-500 py-3">Aucune nouvelle réservation depuis 48 h.</p>
+              ) : (
+                <ul className="divide-y divide-gray-100">
+                  {recentBookings.slice(0, 6).map((a) => (
+                    <li key={a.id} className="py-2.5 flex items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {clientName(a)} ·{' '}
+                          {a.appointment_date === today
+                            ? "aujourd'hui"
+                            : new Date(a.appointment_date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}{' '}
+                          {formatTime(a.start_time)}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">{a.services?.name}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (confirm(`Annuler le rendez-vous de ${clientName(a)} ? Pensez à prévenir la cliente.`)) setStatus(a, 'cancelled')
+                        }}
+                        disabled={busyId === a.id}
+                        aria-label="Annuler le rendez-vous"
+                        title="Annuler le rendez-vous"
+                        className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 flex items-center justify-center disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {recentBookings.length > 6 && (
+                <Link href="/professional/appointments" className="mt-2 inline-block text-sm text-nude-700 font-medium hover:underline">
+                  Voir les {recentBookings.length} réservations
+                </Link>
+              )}
+            </section>
+
+            {/* Anciennes demandes, créées avant la confirmation directe */}
+            {toConfirm.length > 0 && (
+            <section className="bg-white rounded-2xl border border-amber-300 p-4 sm:p-5">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="font-bold text-gray-900">À confirmer</h2>
                 {toConfirm.length > 0 && (
@@ -362,9 +435,6 @@ export default function ProDashboardPage() {
                   </span>
                 )}
               </div>
-              {toConfirm.length === 0 ? (
-                <p className="text-sm text-gray-500 py-3">Aucune demande en attente.</p>
-              ) : (
                 <ul className="divide-y divide-gray-100">
                   {toConfirm.slice(0, 6).map((a) => (
                     <li key={a.id} className="py-2.5 flex items-center gap-2">
@@ -404,13 +474,13 @@ export default function ProDashboardPage() {
                     </li>
                   ))}
                 </ul>
-              )}
               {toConfirm.length > 6 && (
                 <Link href="/professional/appointments" className="mt-2 inline-block text-sm text-nude-700 font-medium hover:underline">
                   Voir les {toConfirm.length} demandes
                 </Link>
               )}
             </section>
+            )}
 
             <section className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 flex items-center justify-between gap-3">
               <div>
@@ -449,7 +519,7 @@ export default function ProDashboardPage() {
               <ul className="divide-y divide-gray-100">
                 {todayList.map((a) => {
                   const past = isAppointmentPast(a.appointment_date, a.start_time)
-                  const wa = a.status === 'pending' || a.status === 'confirmed' ? whatsappFor(a, a.status === 'pending' ? 'reminder' : 'confirm') : null
+                  const wa = a.status === 'pending' || a.status === 'confirmed' ? whatsappFor(a, 'reminder') : null
                   return (
                     <li key={a.id} className={`py-3 flex items-center gap-3 ${past ? 'opacity-60' : ''}`}>
                       <span className="w-12 text-sm font-bold text-gray-900">{formatTime(a.start_time)}</span>
@@ -461,7 +531,7 @@ export default function ProDashboardPage() {
                           {` · ${formatDA(price(a))}`}
                         </p>
                       </div>
-                      <StatusPill status={a.status} />
+                      <StatusPill apt={a} />
                       {wa && !past && (
                         <a
                           href={wa}
@@ -577,17 +647,7 @@ function Kpi({ icon: Icon, label, value, hint }: { icon: any; label: string; val
   )
 }
 
-function StatusPill({ status }: { status: string }) {
-  const map: Record<string, [string, string]> = {
-    pending: ['À confirmer', 'bg-amber-100 text-amber-800'],
-    confirmed: ['Confirmé', 'bg-green-100 text-green-800'],
-    call_confirmed: ['Confirmé', 'bg-green-100 text-green-800'],
-    completed: ['Terminé', 'bg-blue-100 text-blue-800'],
-    paid: ['Payé', 'bg-blue-100 text-blue-800'],
-    partial_paid: ['Acompte', 'bg-blue-100 text-blue-800'],
-    calling: ['Appel en cours', 'bg-gray-100 text-gray-700'],
-    call_no_response: ['Pas de réponse', 'bg-orange-100 text-orange-800'],
-  }
-  const [label, cls] = map[status] || [status, 'bg-gray-100 text-gray-700']
+function StatusPill({ apt }: { apt: StepFields }) {
+  const { label, badge: cls } = STEPS[appointmentStep(apt)]
   return <span className={`hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${cls}`}>{label}</span>
 }

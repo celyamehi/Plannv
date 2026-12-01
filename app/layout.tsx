@@ -1,12 +1,22 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import { SITE_URL } from '@/lib/short-link'
+import { DEFAULT_SHARE_IMAGE } from '@/lib/share-image'
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Kalendo - Réservation Beauté & Bien-être',
   description: 'Réservez vos rendez-vous beauté et bien-être en ligne avec Kalendo',
+  openGraph: {
+    type: 'website',
+    siteName: 'Kalendo',
+    locale: 'fr_DZ',
+    images: [DEFAULT_SHARE_IMAGE],
+  },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: '/fav.png',
     shortcut: '/fav.png',
@@ -20,6 +30,7 @@ export const viewport: Viewport = {
 }
 
 import AuthRedirectCatch from '@/components/auth/AuthRedirectCatch'
+import Audience from '@/components/Audience'
 import CookieNotice from '@/components/legal/CookieNotice'
 
 export default function RootLayout({
@@ -37,6 +48,7 @@ export default function RootLayout({
         <AuthRedirectCatch />
         {children}
         <CookieNotice />
+        <Audience />
       </body>
     </html>
   )

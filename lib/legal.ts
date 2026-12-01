@@ -1,6 +1,6 @@
 // Version des documents légaux acceptés à l'inscription.
 // À changer à chaque modification importante des CGU / de la politique de confidentialité.
-export const TERMS_VERSION = '2026-11-27'
+export const TERMS_VERSION = '2026-12-01'
 
 /** Métadonnées enregistrées sur le compte au moment de l'acceptation */
 export function termsAcceptanceMetadata() {

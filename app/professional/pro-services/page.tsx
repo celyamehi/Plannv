@@ -61,6 +61,8 @@ export default function ServicesPage() {
         .from('establishments')
         .select('id, category')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (establishment) {

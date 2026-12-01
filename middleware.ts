@@ -14,6 +14,8 @@ const allowedOrigins = [
 const publicPaths = [
   '/',
   '/login',
+  '/forgot-password',
+  '/reset-password',
   '/signup',
   '/professionals/signup',
   '/professionals/login',
@@ -29,6 +31,7 @@ const publicPaths = [
   '/client/search',
   '/client/booking',
   '/_next',
+  '/_vercel',
   '/favicon.ico',
   '/assets',
   '/mentions-legales',

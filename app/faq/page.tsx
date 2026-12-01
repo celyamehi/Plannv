@@ -13,7 +13,7 @@ const faqData = [
     questions: [
       {
         q: "Comment réserver un rendez-vous ?",
-        a: "C'est simple ! Recherchez un salon ou une prestation, choisissez votre créneau horaire, confirmez avec votre numéro de téléphone et c'est fait. Vous verrez votre rendez-vous dans votre espace client dès que le salon l'aura confirmé."
+        a: "C'est simple ! Recherchez un salon ou une prestation, choisissez votre créneau horaire, connectez-vous ou créez votre compte gratuit, et votre rendez-vous est réservé immédiatement. Le salon vous appelle la veille pour confirmer votre présence. Vous suivez votre rendez-vous dans votre espace client."
       },
       {
         q: "La réservation est-elle gratuite ?",
@@ -21,7 +21,7 @@ const faqData = [
       },
       {
         q: "Puis-je annuler ou modifier mon rendez-vous ?",
-        a: "Oui, vous pouvez annuler ou modifier votre rendez-vous depuis votre espace client ou en contactant directement le salon. Nous vous recommandons de prévenir au moins 24h à l'avance."
+        a: "Oui, depuis votre espace client ou en contactant directement le salon. Nous vous recommandons de prévenir au moins 24h à l'avance."
       },
       {
         q: "Comment recevoir un rappel de mon rendez-vous ?",
@@ -42,7 +42,7 @@ const faqData = [
       },
       {
         q: "Combien coûte l'inscription ?",
-        a: "L'inscription de base est gratuite. Nous proposons également des formules premium avec des fonctionnalités avancées. Contactez-nous pour plus d'informations."
+        a: "L'inscription est gratuite et vous profitez de 30 jours d'essai complet, sans carte bancaire. Ensuite, l'abonnement est au tarif unique de 1 500 DA par mois (ou 15 000 DA par an), sans commission et sans engagement."
       },
       {
         q: "Comment gérer mes rendez-vous ?",

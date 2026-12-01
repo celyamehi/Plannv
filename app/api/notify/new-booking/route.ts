@@ -1,6 +1,6 @@
-// Prévient la gérante par email quand une cliente fait une demande de rendez-vous en ligne.
+// Prévient la gérante par email quand une cliente réserve en ligne.
 // Appelé par la page de réservation juste après la création du / des rendez-vous.
-// Protection : seulement des RDV « en attente » créés il y a moins de 10 minutes.
+// Protection : seulement des RDV confirmés créés il y a moins de 10 minutes.
 import { NextRequest, NextResponse } from 'next/server'
 import { getServiceClient, SITE_URL } from '@/lib/server/supabase-admin'
 import { sendEmail, emailLayout, escapeHtml } from '@/lib/email/send'
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     .from('appointments')
     .select('id, appointment_date, start_time, status, total_price, guest_name, client_id, client_notes, created_at, establishment_id, services(name), staff_members(first_name)')
     .in('id', ids)
-    .eq('status', 'pending')
+    .eq('status', 'confirmed')
     .gte('created_at', since)
     .order('start_time', { ascending: true })
   if (!apts || apts.length === 0) return NextResponse.json({ ok: true, sent: false })
@@ -62,14 +62,14 @@ export async function POST(request: NextRequest) {
 
   const res = await sendEmail({
     to: owner.email,
-    subject: `Nouvelle demande de rendez-vous : ${clientName}, ${dateLabel}`,
+    subject: `Nouvelle réservation : ${clientName}, ${dateLabel}`,
     html: emailLayout(
-      'Nouvelle demande de rendez-vous',
-      `<p><strong>${escapeHtml(clientName)}</strong> souhaite venir chez ${escapeHtml(salon.name)} le <strong>${escapeHtml(dateLabel)}</strong> :</p>
+      'Nouvelle réservation',
+      `<p><strong>${escapeHtml(clientName)}</strong> a réservé chez ${escapeHtml(salon.name)} le <strong>${escapeHtml(dateLabel)}</strong> :</p>
        <ul>${lines}</ul>
        ${notes ? `<p>Note de la cliente : « ${escapeHtml(notes)} »</p>` : ''}
-       <p>Acceptez ou refusez la demande depuis votre tableau de bord : la cliente attend votre confirmation.</p>`,
-      { label: 'Voir la demande', url: `${SITE_URL}/professional/pro-dashboard` }
+       <p>Le rendez-vous est réservé dans votre planning. Appelez la cliente la veille pour le confirmer. En cas d'empêchement, annulez-le depuis votre espace et prévenez la cliente.</p>`,
+      { label: 'Voir le rendez-vous', url: `${SITE_URL}/professional/pro-dashboard` }
     ),
   })
   return NextResponse.json({ ok: true, sent: res.success })

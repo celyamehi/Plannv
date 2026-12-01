@@ -33,19 +33,13 @@ export default function ReviewsList({ establishmentId }: ReviewsListProps) {
                 console.error('Error fetching reviews:', error)
                 setReviews([])
             } else if (data && data.length > 0) {
-                // Récupérer les noms des clients séparément
-                const clientIds = data.map(r => r.client_id)
-                const { data: profiles } = await supabase
-                    .from('profiles')
-                    .select('id, full_name')
-                    .in('id', clientIds)
+                // Prénom et initiale seulement : les profils ne sont pas lisibles par les autres comptes
+                const { data: authors } = await supabase.rpc('review_authors', { p_establishment: establishmentId })
+                const names = new Map(((authors || []) as { client_id: string; display_name: string }[]).map((a) => [a.client_id, a.display_name]))
 
-                console.log('Profiles fetched:', profiles)
-
-                // Combiner les données
                 const reviewsWithClients = data.map(review => ({
                     ...review,
-                    client: profiles?.find(p => p.id === review.client_id)
+                    client: names.has(review.client_id) ? { full_name: names.get(review.client_id) } : undefined
                 }))
 
                 setReviews(reviewsWithClients)

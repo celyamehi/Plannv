@@ -1,7 +1,10 @@
+import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import SiteFooter from '@/components/layout/SiteFooter'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { displayCity } from '@/lib/city'
+import { salonShareImage } from '@/lib/share-image'
 import MainHeader from '@/components/layout/MainHeader'
 import ClientSidebar from '@/components/layout/ClientSidebar'
 import EstablishmentDetailView from '@/components/establishments/EstablishmentDetailView'
@@ -19,7 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const supabase = createServerSupabaseClient()
   const { data: establishment } = await supabase
     .from('establishments')
-    .select('name, description, city')
+    .select('name, slug, description, city, cover_image_url, gallery')
     .eq('slug', params.slug)
     .single()
 
@@ -29,9 +32,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   }
 
+  const city = displayCity(establishment.city)
+  const place = `${establishment.name.trim()}${city ? ` à ${city}` : ''}`
+  const title = `${place} | Réservation sur Kalendo`
+  const description = establishment.description || `Prenez rendez-vous en ligne chez ${place} sur Kalendo.`
+
   return {
-    title: `${establishment.name} à ${establishment.city} | Réservation sur Kalendo`,
-    description: establishment.description || `Prenez rendez-vous en ligne chez ${establishment.name} à ${establishment.city} sur Kalendo.`,
+    title,
+    description,
+    alternates: { canonical: `/establishments/${establishment.slug}` },
+    openGraph: {
+      type: 'website',
+      siteName: 'Kalendo',
+      locale: 'fr_DZ',
+      url: `/establishments/${establishment.slug}`,
+      title,
+      description,
+      images: [salonShareImage(establishment)],
+    },
   }
 }
 
@@ -63,7 +81,7 @@ export default async function EstablishmentPage({ params }: PageProps) {
   // 3. Récupérer les collaborateurs actifs
   const { data: staff } = await supabase
     .from('staff_members')
-    .select('*')
+    .select(STAFF_COLUMNS)
     .eq('establishment_id', establishment.id)
     .eq('is_active', true)
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { appointmentStep, STEPS, type Step } from '@/lib/appointment-step'
+import { callUpdate, type CallState } from '@/lib/call-status'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -55,6 +57,8 @@ interface Appointment {
     | 'paid'
     | 'partial_paid'
     | 'no_show'
+  call_status?: string | null
+  total_price?: number | null
   client_notes?: string
   services?: { name: string; duration: number; price: number }
   staff_members?: { first_name: string; last_name: string }
@@ -252,6 +256,8 @@ function ProAppointmentsContent() {
         .from('establishments')
         .select('id, name')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (!establishment) return
@@ -314,10 +320,6 @@ function ProAppointmentsContent() {
 
       if (selectedDate) {
         query = query.eq('appointment_date', selectedDate)
-      }
-
-      if (filterStatus !== 'all') {
-        query = query.eq('status', filterStatus)
       }
 
       if (filterStaff !== 'all') {
@@ -627,7 +629,7 @@ function ProAppointmentsContent() {
 
       if (!isEditMode) {
         // Mode création (code existant)
-        let appointmentStatus = 'pending'
+        let appointmentStatus = 'confirmed'
 
         // Créer le RDV avec les infos du client invité
         const { data: appointment, error: appointmentError } = await supabase.from('appointments').insert({
@@ -727,15 +729,46 @@ function ProAppointmentsContent() {
     }
   }
 
-  const updateAppointmentStatus = async (id: string, status: string) => {
-    try {
-      const { error } = await supabase.from('appointments').update({ status }).eq('id', id)
-      if (error) throw error
-      loadAppointments()
-    } catch (error) {
-      console.error('Erreur:', error)
+  // Acompte : reste à payer affiché dans la fiche
+  const [remainingDue, setRemainingDue] = useState<number | null>(null)
+  useEffect(() => {
+    setRemainingDue(null)
+    if (!selectedAppointment || selectedAppointment.status !== 'partial_paid') return
+    let active = true
+    const total = Number(selectedAppointment.total_price || selectedAppointment.services?.price || 0)
+    supabase
+      .from('transactions')
+      .select('amount')
+      .eq('appointment_id', selectedAppointment.id)
+      .eq('payment_status', 'paid')
+      .then(({ data, error }) => {
+        if (!active || error || !total) return
+        setRemainingDue(Math.max(0, total - (data || []).reduce((sum, t) => sum + Number(t.amount), 0)))
+      })
+    return () => {
+      active = false
     }
-  };
+  }, [selectedAppointment])
+
+  const saveAppointment = async (id: string, changes: { status?: string; call_status?: string }) => {
+    const { error } = await supabase.from('appointments').update(changes).eq('id', id)
+    if (error) {
+      console.error('Rendez-vous non modifié :', error)
+      alert("Le rendez-vous n'a pas été modifié : " + error.message)
+      return
+    }
+    // La fenêtre ouverte suit la nouvelle étape
+    setSelectedAppointment((a) => (a && a.id === id ? ({ ...a, ...changes } as Appointment) : a))
+    loadAppointments()
+  }
+
+  const updateAppointmentStatus = (id: string, status: string) => saveAppointment(id, { status })
+
+  // Résultat de l'appel de la veille (ou du jour)
+  const saveCall = (apt: Appointment, result: Exclude<CallState, 'waiting'>) => {
+    if (result === 'cancelled' && !confirm(`Annuler le rendez-vous de ${getClientName(apt)} ?`)) return
+    saveAppointment(apt.id, callUpdate(result, apt.status))
+  }
 
   const deleteAppointment = async (id: string) => {
     if (!confirm('Supprimer ce rendez-vous ?')) return
@@ -747,34 +780,6 @@ function ProAppointmentsContent() {
     } catch (error) {
       console.error('Erreur:', error)
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'confirmed': return 'bg-green-100 text-green-700'
-      case 'pending': return 'bg-yellow-100 text-yellow-700'
-      case 'cancelled': return 'bg-red-100 text-red-700'
-      case 'completed': return 'bg-blue-100 text-blue-700'
-      case 'calling': return 'bg-nude-100 text-nude-700'
-      case 'call_confirmed': return 'bg-green-100 text-green-700'
-      case 'call_no_response': return 'bg-orange-100 text-orange-700'
-      case 'call_cancelled': return 'bg-red-100 text-red-700'
-      default: return 'bg-gray-100 text-gray-700'
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    const labels = {
-      confirmed: 'Confirmé',
-      pending: 'En attente',
-      cancelled: 'Annulé',
-      completed: 'Terminé',
-      calling: 'En appel',
-      call_confirmed: 'Appel confirmé',
-      call_no_response: 'Pas de réponse',
-      call_cancelled: 'Appel annulé'
-    }
-    return labels[status as keyof typeof labels] || status
   };
 
   const getClientName = (appointment: Appointment) => {
@@ -811,7 +816,7 @@ function ProAppointmentsContent() {
   const selectedService = allServices.find(s => s.id === newAppointmentData.service_id)
 
   const filteredAppointments = appointments.filter(apt => {
-    if (filterStatus !== 'all' && apt.status !== filterStatus) return false
+    if (filterStatus !== 'all' && appointmentStep(apt) !== filterStatus) return false
     if (filterStaff !== 'all' && apt.staff_member_id !== filterStaff) return false
     return true
   })
@@ -902,36 +907,15 @@ function ProAppointmentsContent() {
     })
   }
 
+  const inSteps = (...steps: Step[]) => filteredAppointments.filter((a) => steps.includes(appointmentStep(a)))
   const kanbanColumns = [
-    {
-      id: 'pending',
-      title: 'En attente',
-      color: 'bg-amber-500',
-      badgeBg: 'bg-amber-100 text-amber-800',
-      items: filteredAppointments.filter(a => a.status === 'pending' || a.status === 'calling')
-    },
-    {
-      id: 'confirmed',
-      title: 'Confirmés',
-      color: 'bg-emerald-500',
-      badgeBg: 'bg-emerald-100 text-emerald-800',
-      items: filteredAppointments.filter(a => a.status === 'confirmed' || a.status === 'call_confirmed')
-    },
-    {
-      id: 'completed',
-      title: 'Terminés',
-      color: 'bg-blue-500',
-      badgeBg: 'bg-blue-100 text-blue-800',
-      items: filteredAppointments.filter(a => a.status === 'completed')
-    },
-    {
-      id: 'cancelled',
-      title: 'Annulés',
-      color: 'bg-rose-500',
-      badgeBg: 'bg-rose-100 text-rose-800',
-      items: filteredAppointments.filter(a => a.status === 'cancelled' || a.status === 'call_cancelled' || a.status === 'call_no_response')
-    }
+    { id: 'reserved', title: 'Réservés', color: 'bg-nude-500', badgeBg: STEPS.reserved.badge, items: inSteps('reserved') },
+    { id: 'waiting', title: 'En attente', color: 'bg-amber-500', badgeBg: STEPS.waiting.badge, items: inSteps('waiting', 'no_answer') },
+    { id: 'confirmed', title: 'Confirmés', color: 'bg-emerald-500', badgeBg: STEPS.confirmed.badge, items: inSteps('confirmed') },
+    { id: 'completed', title: 'Terminés / payés', color: 'bg-blue-500', badgeBg: STEPS.completed.badge, items: inSteps('completed', 'paid', 'partial_paid') },
+    { id: 'cancelled', title: 'Annulés / absents', color: 'bg-rose-500', badgeBg: STEPS.cancelled.badge, items: inSteps('cancelled', 'no_show') },
   ]
+
 
   return (
     <ProSidebar>
@@ -1161,11 +1145,9 @@ function ProAppointmentsContent() {
                               <div className="flex items-center justify-between">
                                 <span
                                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                    apt.status === 'confirmed' ||
-                                    apt.status === 'call_confirmed' ||
-                                    apt.status === 'completed'
+                                    ['confirmed', 'completed', 'paid', 'partial_paid'].includes(appointmentStep(apt))
                                       ? 'bg-[#e6f8ee] text-[#1e824c]'
-                                      : apt.status === 'pending' || apt.status === 'calling'
+                                      : ['waiting', 'no_answer'].includes(appointmentStep(apt))
                                       ? 'bg-[#ffebe8] text-[#d94f38]'
                                       : 'bg-gray-100 text-gray-700'
                                   }`}
@@ -1174,11 +1156,9 @@ function ProAppointmentsContent() {
                                 </span>
                                 <span
                                   className={`w-2.5 h-2.5 rounded-full ${
-                                    apt.status === 'confirmed' ||
-                                    apt.status === 'call_confirmed' ||
-                                    apt.status === 'completed'
+                                    ['confirmed', 'completed', 'paid', 'partial_paid'].includes(appointmentStep(apt))
                                       ? 'bg-emerald-500'
-                                      : apt.status === 'pending' || apt.status === 'calling'
+                                      : ['waiting', 'no_answer'].includes(appointmentStep(apt))
                                       ? 'bg-rose-500'
                                       : 'bg-gray-400'
                                   }`}
@@ -1202,14 +1182,14 @@ function ProAppointmentsContent() {
                                 <div className="flex items-center space-x-1.5">
                                   <User
                                     className={`w-3.5 h-3.5 ${
-                                      apt.status === 'confirmed' || apt.status === 'call_confirmed'
+                                      appointmentStep(apt) === 'confirmed'
                                         ? 'text-emerald-600'
                                         : 'text-nude-600'
                                     }`}
                                   />
                                   <span
                                     className={`font-semibold ${
-                                      apt.status === 'confirmed' || apt.status === 'call_confirmed'
+                                      appointmentStep(apt) === 'confirmed'
                                         ? 'text-emerald-700'
                                         : 'text-nude-600'
                                     }`}
@@ -1344,14 +1324,9 @@ function ProAppointmentsContent() {
             <Filter className="w-4 h-4 text-gray-500" />
             <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-1 border rounded-md text-sm">
               <option value="all">Tous les statuts</option>
-              <option value="pending">En attente</option>
-              <option value="confirmed">Confirmés</option>
-              <option value="completed">Terminés</option>
-              <option value="cancelled">Annulés</option>
-              <option value="calling">En appel</option>
-              <option value="call_confirmed">Appel confirmé</option>
-              <option value="call_no_response">Pas de réponse</option>
-              <option value="call_cancelled">Appel annulé</option>
+              {(Object.keys(STEPS) as Step[]).map((step) => (
+                <option key={step} value={step}>{STEPS[step].label}</option>
+              ))}
             </select>
           </div>
 
@@ -1394,7 +1369,7 @@ function ProAppointmentsContent() {
                       {filteredAppointments.map((apt) => (
                         <div key={apt.id} className="p-4 border rounded-lg hover:border-nude-300 cursor-pointer" onClick={() => { setSelectedAppointment(apt); setShowAppointmentDetails(true) }}>
                           <div className="flex items-center space-x-3 mb-2">
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(apt.status)}`}>{getStatusLabel(apt.status)}</span>
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${STEPS[appointmentStep(apt)].badge}`}>{STEPS[appointmentStep(apt)].label}</span>
                             <span className="text-sm text-gray-500"><Clock className="w-4 h-4 inline mr-1" />{apt.start_time}</span>
                           </div>
                           <div className="grid md:grid-cols-3 gap-4">
@@ -1465,7 +1440,10 @@ function ProAppointmentsContent() {
                 <Button variant="ghost" size="sm" onClick={() => setShowAppointmentDetails(false)}><X className="w-4 h-4" /></Button>
               </div>
               <div className="p-6 space-y-4">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(selectedAppointment.status)}`}>{getStatusLabel(selectedAppointment.status)}</span>
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${STEPS[appointmentStep(selectedAppointment)].badge}`}>{STEPS[appointmentStep(selectedAppointment)].label}</span>
+                {remainingDue !== null && remainingDue > 0 && (
+                  <p className="text-sm font-semibold text-amber-800">Reste à payer : {remainingDue} DA</p>
+                )}
                 <div><p className="text-sm text-gray-500">Client</p><p className="font-semibold text-lg">{getClientName(selectedAppointment)}</p>{getClientPhone(selectedAppointment) && <p className="text-sm text-gray-600">{getClientPhone(selectedAppointment)}</p>}</div>
                 <div><p className="text-sm text-gray-500">Service</p><p className="font-semibold">{selectedAppointment.services?.name}</p></div>
                 <div><p className="text-sm text-gray-500">Collaborateur</p><p className="font-semibold">{selectedAppointment.staff_members?.first_name} {selectedAppointment.staff_members?.last_name}</p></div>
@@ -1479,57 +1457,63 @@ function ProAppointmentsContent() {
                     Envoyer un rappel WhatsApp
                   </Button>
                 )}
-                <div className="flex space-x-2 pt-4">
-                  {/* Boutons d'appel */}
-                  {(selectedAppointment.status === 'pending' || selectedAppointment.status === 'confirmed') && (
-                    <Button
-                      onClick={() => {
-                        // Lancer un appel téléphonique
-                        const phone = getClientPhone(selectedAppointment);
-                        if (phone) {
-                          window.open(`tel:${phone}`, '_self');
-                          updateAppointmentStatus(selectedAppointment.id, 'calling');
-                        } else {
-                          alert('Numéro de téléphone non disponible');
-                        }
-                      }}
-                      className="flex-1 bg-nude-600"
-                    >
-                      <Phone className="w-4 h-4 mr-2" />
-                      Appeler
-                    </Button>
-                  )}
-
-                  {/* Boutons de statut d'appel */}
-                  {selectedAppointment.status === 'calling' && (
-                    <>
-                      <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'call_confirmed')} className="flex-1 bg-green-600">
-                        <Check className="w-4 h-4 mr-2" />
-                        Confirmé
-                      </Button>
-                      <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'call_no_response')} variant="outline" className="text-orange-600">
-                        <PhoneOff className="w-4 h-4 mr-2" />
-                        Pas de réponse
-                      </Button>
-                      <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'call_cancelled')} variant="outline" className="text-red-600">
-                        <X className="w-4 h-4 mr-2" />
-                        Annuler
-                      </Button>
-                    </>
-                  )}
-
-                  {/* Boutons standards */}
-                  {selectedAppointment.status === 'pending' && <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'confirmed')} className="flex-1 bg-green-600">Confirmer</Button>}
-                  {selectedAppointment.status === 'confirmed' && <Button onClick={() => router.push(`/professional/cash-register?appointment=${selectedAppointment.id}`)} className="flex-1 bg-blue-600">Terminer & Payer</Button>}
-                  {(selectedAppointment.status === 'pending' || selectedAppointment.status === 'confirmed' || selectedAppointment.status === 'call_confirmed') && (
-                    <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'cancelled')} variant="outline" className="text-orange-600">Annuler</Button>
-                  )}
-                  {(selectedAppointment.status === 'pending' || selectedAppointment.status === 'confirmed' || selectedAppointment.status === 'call_confirmed') && (
-                    <Button onClick={() => openEditMode(selectedAppointment)} variant="outline" className="text-blue-600">Modifier</Button>
-                  )}
-                  {(selectedAppointment.status === 'pending' || selectedAppointment.status === 'confirmed' || selectedAppointment.status === 'call_confirmed') && (
-                    <Button onClick={() => updateAppointmentStatus(selectedAppointment.id, 'no_show')} variant="outline" className="text-gray-600">Absent</Button>
-                  )}
+                <div className="flex flex-wrap gap-2 pt-4">
+                  {/* Les actions suivent l'étape : Réservé → En attente → Confirmé → Terminé */}
+                  {(() => {
+                    const apt = selectedAppointment
+                    const step = appointmentStep(apt)
+                    const toCall = step === 'waiting' || step === 'no_answer'
+                    const open = toCall || step === 'reserved' || step === 'confirmed' || step === 'partial_paid'
+                    return (
+                      <>
+                        {open && (
+                          <Button
+                            onClick={() => {
+                              const phone = getClientPhone(apt)
+                              if (phone) window.open(`tel:${phone}`, '_self')
+                              else alert('Numéro de téléphone non disponible')
+                            }}
+                            className="bg-nude-600"
+                          >
+                            <Phone className="w-4 h-4 mr-2" />
+                            Appeler
+                          </Button>
+                        )}
+                        {toCall && (
+                          <Button onClick={() => saveCall(apt, 'confirmed')} className="bg-green-600">
+                            <Check className="w-4 h-4 mr-2" />
+                            Confirmer
+                          </Button>
+                        )}
+                        {step === 'waiting' && (
+                          <Button onClick={() => saveCall(apt, 'no_answer')} variant="outline" className="text-orange-600">
+                            <PhoneOff className="w-4 h-4 mr-2" />
+                            Pas de réponse
+                          </Button>
+                        )}
+                        {(step === 'confirmed' || step === 'paid' || step === 'partial_paid') && (
+                          <Button onClick={() => router.push(`/professional/cash-register?appointment=${apt.id}`)} className="bg-blue-600">
+                            {step === 'paid' ? 'Terminer' : step === 'partial_paid' ? 'Payer le reste' : 'Terminer & Payer'}
+                          </Button>
+                        )}
+                        {open && (
+                          <Button onClick={() => saveCall(apt, 'cancelled')} variant="outline" className="text-red-600">
+                            Annuler
+                          </Button>
+                        )}
+                        {open && (
+                          <Button onClick={() => openEditMode(apt)} variant="outline" className="text-blue-600">
+                            Modifier
+                          </Button>
+                        )}
+                        {(toCall || step === 'confirmed' || step === 'partial_paid') && (
+                          <Button onClick={() => updateAppointmentStatus(apt.id, 'no_show')} variant="outline" className="text-gray-600">
+                            Absent
+                          </Button>
+                        )}
+                      </>
+                    )
+                  })()}
                   <Button onClick={() => deleteAppointment(selectedAppointment.id)} variant="outline" className="text-red-600">Supprimer</Button>
                 </div>
               </div>

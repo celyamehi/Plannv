@@ -84,19 +84,11 @@ export function BookingCalendar({ staffMemberId, serviceDuration, onSlotSelect }
         return
       }
 
-      const { data: appointmentsData, error: appointmentsError } = await supabase
-        .from('appointments')
-        .select(`
-          start_time,
-          end_time,
-          status,
-          service:services(duration)
-        `)
-        .eq('staff_member_id', staffMemberId)
-        .eq('appointment_date', dateStr)
-        .in('status', ['pending', 'confirmed'])
-
-      if (appointmentsError) throw appointmentsError
+      // Les règles de sécurité cachent les rendez-vous des autres clientes au navigateur :
+      // le serveur renvoie seulement les heures déjà prises.
+      const res = await fetch(`/api/booking/busy?staff=${staffMemberId}&date=${dateStr}`)
+      if (!res.ok) throw new Error('Créneaux occupés indisponibles')
+      const appointmentsData: { start_time: string; end_time: string | null }[] = (await res.json()).busy
 
       const slots: TimeSlot[] = []
       const now = new Date()
@@ -119,15 +111,7 @@ export function BookingCalendar({ staffMemberId, serviceDuration, onSlotSelect }
                 return timeToMinutes(apt.end_time.substring(0, 5))
               }
 
-              const relatedDuration = (() => {
-                const raw = (apt as { service?: { duration?: number } }).service?.duration
-                if (typeof raw === 'number' && !Number.isNaN(raw)) {
-                  return raw
-                }
-                return serviceDuration
-              })()
-
-              return aptStart + relatedDuration
+              return aptStart + serviceDuration
             })()
             return minute < aptEnd && slotEnd > aptStart
           })

@@ -82,6 +82,8 @@ export default function ProSettingsPage() {
         .from('establishments')
         .select('*')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (estData) {

@@ -110,7 +110,8 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           .select('id', { count: 'exact', head: true })
           .eq('establishment_id', est.id)
           .eq('appointment_date', tomorrow)
-          .not('status', 'in', '(cancelled,call_cancelled)'),
+          .not('status', 'in', '(cancelled,no_show,completed)')
+          .or('call_status.is.null,call_status.eq.no_answer'),
       ])
       setCounts({ pending: pendingRes.count || 0, tomorrow: tomorrowRes.count || 0 })
     } catch (error) {

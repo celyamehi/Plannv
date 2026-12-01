@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase/client'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
+import { callState, callUpdate, isInCallList, type CallState } from '@/lib/call-status'
 import ProSidebar from '../../../components/layout/ProSidebar'
 import { Phone, Clock, Calendar, CheckCircle, XCircle, MessageSquare, User, Filter } from 'lucide-react'
 
@@ -16,7 +17,8 @@ interface CallItem {
   appointment_time: string
   appointment_date: string
   staff_name: string
-  status: 'pending' | 'confirmed' | 'cancelled' | 'no_answer'
+  status: CallState
+  booking_status: string
   notes?: string
   call_attempts: number
 }
@@ -25,14 +27,14 @@ export default function ProCallsPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [calls, setCalls] = useState<CallItem[]>([])
-  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<CallState | 'all'>('all')
   const [selectedCall, setSelectedCall] = useState<CallItem | null>(null)
   const [showNotesModal, setShowNotesModal] = useState(false)
   const [callNotes, setCallNotes] = useState('')
 
   useEffect(() => {
     checkAuthAndLoadCalls()
-  }, [filterStatus])
+  }, [])
 
   const checkAuthAndLoadCalls = async () => {
     try {
@@ -72,96 +74,80 @@ export default function ProCallsPage() {
         .from('establishments')
         .select('id')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (!establishment) return
 
       const tomorrow = new Date()
       tomorrow.setDate(tomorrow.getDate() + 1)
-      const tomorrowStr = tomorrow.toISOString().split('T')[0]
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const tomorrowStr = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`
 
-      let query = supabase
+      const { data, error } = await supabase
         .from('appointments')
-        .select(`
-          id,
-          guest_name,
-          guest_phone,
-          appointment_date,
-          start_time,
-          status,
-          client_notes,
-          services (name),
-          staff_members (first_name, last_name)
-        `)
+        .select('*, services (name), staff_members (first_name, last_name)')
         .eq('establishment_id', establishment.id)
         .eq('appointment_date', tomorrowStr)
-        .in('status', ['pending', 'confirmed'])
         .order('start_time', { ascending: true })
-
-      const { data: appointments, error } = await query
       if (error) throw error
+      const appointments = (data || []).filter(isInCallList)
+
+      // Nom et téléphone des clientes qui ont un compte
+      const clientIds = Array.from(new Set(appointments.map((a) => a.client_id).filter(Boolean)))
+      const { data: profiles } = clientIds.length
+        ? await supabase.from('profiles').select('id, full_name, phone').in('id', clientIds)
+        : { data: [] }
+      const byId = new Map((profiles || []).map((p) => [p.id, p]))
 
       // Supabase peut renvoyer une relation sous forme d'objet ou de tableau
       const one = <T,>(v: T | T[] | null | undefined): T | undefined => (Array.isArray(v) ? v[0] : v ?? undefined)
 
-      const callItems: CallItem[] = (appointments || []).map(apt => ({
+      const callItems: CallItem[] = appointments.map(apt => ({
         id: apt.id,
-        client_name: apt.guest_name || 'Client',
-        client_phone: apt.guest_phone || '',
+        client_name: apt.guest_name || byId.get(apt.client_id)?.full_name || 'Cliente',
+        client_phone: apt.guest_phone || byId.get(apt.client_id)?.phone || '',
         service_name: one(apt.services)?.name || '',
         appointment_time: apt.start_time.substring(0, 5),
         appointment_date: apt.appointment_date,
         staff_name: `${one(apt.staff_members)?.first_name || ''} ${one(apt.staff_members)?.last_name || ''}`.trim(),
-        status: apt.status as CallItem['status'],
+        status: callState(apt),
+        booking_status: apt.status,
         notes: apt.client_notes,
         call_attempts: 0
       }))
 
-      const filteredCalls = filterStatus === 'all' 
-        ? callItems 
-        : callItems.filter(call => call.status === filterStatus)
-
-      setCalls(filteredCalls)
+      setCalls(callItems)
     } catch (error) {
       console.error('Erreur chargement appels:', error)
     }
   }
 
-  const updateCallStatus = async (callId: string, status: CallItem['status'], notes?: string) => {
-    try {
-      await supabase
-        .from('appointments')
-        .update({ 
-          status: status === 'no_answer' ? 'pending' : status,
-          client_notes: notes 
-        })
-        .eq('id', callId)
+  const updateCallStatus = async (call: CallItem, result: Exclude<CallState, 'waiting'>, notes: string) => {
+    if (result === 'cancelled' && !confirm(`Annuler le rendez-vous de ${call.client_name} ?`)) return
+    const changes: Record<string, string> = { ...callUpdate(result, call.booking_status) }
+    if (notes !== (call.notes || '')) changes.client_notes = notes
 
-      setCalls(prevCalls => 
-        prevCalls.map(call => 
-          call.id === callId 
-            ? { 
-                ...call, 
-                status, 
-                notes: notes || call.notes,
-                call_attempts: status === 'no_answer' ? call.call_attempts + 1 : call.call_attempts
-              }
-            : call
-        )
-      )
-      setShowNotesModal(false)
-      setSelectedCall(null)
-      setCallNotes('')
-    } catch (error) {
-      console.error('Erreur mise à jour statut:', error)
+    const { error } = await supabase.from('appointments').update(changes).eq('id', call.id)
+    if (error) {
+      console.error('Appel de la veille :', error)
+      alert("Le résultat de l'appel n'a pas été enregistré : " + error.message)
+      return
     }
+    setCalls((list) =>
+      list.map((c) => (c.id === call.id ? { ...c, status: result, booking_status: changes.status || c.booking_status, notes } : c))
+    )
+    setShowNotesModal(false)
+    setSelectedCall(null)
+    setCallNotes('')
   }
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'confirmed':
         return 'bg-green-100 text-green-800 border-green-200'
-      case 'pending':
+      case 'waiting':
         return 'bg-yellow-100 text-yellow-800 border-yellow-200'
       case 'cancelled':
         return 'bg-red-100 text-red-800 border-red-200'
@@ -176,7 +162,7 @@ export default function ProCallsPage() {
     switch (status) {
       case 'confirmed':
         return 'Confirmé'
-      case 'pending':
+      case 'waiting':
         return 'En attente'
       case 'cancelled':
         return 'Annulé'
@@ -219,6 +205,7 @@ export default function ProCallsPage() {
 
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
+  const visibleCalls = filterStatus === 'all' ? calls : calls.filter((c) => c.status === filterStatus)
 
   return (
     <ProSidebar>
@@ -246,7 +233,7 @@ export default function ProCallsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{calls.length}</div>
-              <p className="text-xs text-muted-foreground">Rendez-vous à confirmer</p>
+              <p className="text-xs text-muted-foreground">Rendez-vous de demain</p>
             </CardContent>
           </Card>
 
@@ -259,7 +246,7 @@ export default function ProCallsPage() {
               <div className="text-2xl font-bold text-green-600">
                 {calls.filter(call => call.status === 'confirmed').length}
               </div>
-              <p className="text-xs text-muted-foreground">Clients ont confirmé</p>
+              <p className="text-xs text-muted-foreground">Après l&apos;appel</p>
             </CardContent>
           </Card>
 
@@ -270,7 +257,7 @@ export default function ProCallsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-yellow-600">
-                {calls.filter(call => call.status === 'pending').length}
+                {calls.filter(call => call.status === 'waiting').length}
               </div>
               <p className="text-xs text-muted-foreground">À appeler</p>
             </CardContent>
@@ -296,11 +283,11 @@ export default function ProCallsPage() {
               <Filter className="w-4 h-4 text-gray-500" />
               <select
                 value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
+                onChange={(e) => setFilterStatus(e.target.value as CallState | 'all')}
                 className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-nude-500"
               >
                 <option value="all">Tous les appels</option>
-                <option value="pending">En attente d'appel</option>
+                <option value="waiting">En attente</option>
                 <option value="confirmed">Confirmés</option>
                 <option value="no_answer">Pas de réponse</option>
                 <option value="cancelled">Annulés</option>
@@ -311,15 +298,15 @@ export default function ProCallsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Liste des appels à effectuer</CardTitle>
+            <CardTitle>Clientes à rappeler</CardTitle>
             <CardDescription>
-              {calls.filter(call => call.status === 'pending').length} appels en attente
+              {calls.filter(call => call.status === 'waiting').length} appel(s) en attente
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {calls.length > 0 ? (
+            {visibleCalls.length > 0 ? (
               <div className="space-y-4">
-                {calls.map((call) => (
+                {visibleCalls.map((call) => (
                   <div key={call.id} className="border border-gray-200 rounded-lg p-6 hover:bg-gray-50">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -378,21 +365,19 @@ export default function ProCallsPage() {
                           Appeler
                         </Button>
                         
-                        {call.status === 'pending' && (
-                          <>
-                            <Button
+                        {call.status !== 'cancelled' && (
+                        <Button
                               onClick={() => {
                                 setSelectedCall(call)
-                                setCallNotes('')
+                                setCallNotes(call.notes || '') // garder les notes de la cliente
                                 setShowNotesModal(true)
                               }}
                               variant="outline"
                               size="sm"
                             >
                               <CheckCircle className="w-4 h-4 mr-2" />
-                              Confirmer
+                              {call.status === 'waiting' || call.status === 'no_answer' ? "Résultat de l'appel" : 'Corriger'}
                             </Button>
-                          </>
                         )}
                       </div>
                     </div>
@@ -403,10 +388,10 @@ export default function ProCallsPage() {
               <div className="text-center py-12">
                 <Phone className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  Aucun appel à effectuer
+                  Aucun appel dans cette liste
                 </h3>
                 <p className="text-gray-600">
-                  Tous les rendez-vous de demain ont été traités
+                  {calls.length === 0 ? 'Aucun rendez-vous demain' : 'Changez le filtre pour voir les autres rendez-vous'}
                 </p>
               </div>
             )}
@@ -416,7 +401,7 @@ export default function ProCallsPage() {
         {showNotesModal && selectedCall && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-md">
-              <h3 className="text-lg font-semibold mb-4">Confirmer le rendez-vous</h3>
+              <h3 className="text-lg font-semibold mb-4">Appel de la cliente</h3>
               
               <div className="mb-4">
                 <p className="text-sm text-gray-600 mb-2">Client : {selectedCall.client_name}</p>
@@ -434,16 +419,23 @@ export default function ProCallsPage() {
                 />
               </div>
               
-              <div className="flex space-x-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  onClick={() => updateCallStatus(selectedCall.id, 'confirmed', callNotes)}
+                  onClick={() => updateCallStatus(selectedCall, 'confirmed', callNotes)}
                   className="flex-1"
                 >
                   <CheckCircle className="w-4 h-4 mr-2" />
-                  Confirmer
+                  Confirmé
                 </Button>
                 <Button
-                  onClick={() => updateCallStatus(selectedCall.id, 'cancelled', callNotes)}
+                  onClick={() => updateCallStatus(selectedCall, 'no_answer', callNotes)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Pas de réponse
+                </Button>
+                <Button
+                  onClick={() => updateCallStatus(selectedCall, 'cancelled', callNotes)}
                   variant="outline"
                   className="flex-1 text-red-600 border-red-200 hover:bg-red-50"
                 >

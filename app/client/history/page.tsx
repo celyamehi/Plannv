@@ -75,8 +75,8 @@ export default function HistoryPage() {
             case 'completed': return 'Terminé'
             case 'cancelled': return 'Annulé'
             case 'no_show': return 'Non présenté'
-            case 'confirmed': return 'Confirmé'
-            case 'pending': return 'En attente'
+            case 'confirmed': return 'Réservé'
+            case 'pending': return 'Réservé'
             default: return status
         }
     }

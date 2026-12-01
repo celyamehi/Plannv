@@ -32,7 +32,7 @@ const steps = [
     number: "04",
     icon: CreditCard,
     title: "Je paie sur place",
-    description: "Le salon confirme votre rendez-vous et vous payez sur place",
+    description: "Le salon vous appelle la veille, et vous payez sur place",
     color: "text-green-600",
     bg: "bg-green-100"
   }

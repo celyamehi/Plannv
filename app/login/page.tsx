@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase/client'
+import { homePath, safeRedirect } from '@/lib/home-path'
 import { Eye, EyeOff, ArrowLeft, Loader2, User, Building } from 'lucide-react'
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton'
 
@@ -42,8 +43,9 @@ export default function LoginPage() {
 
         if (session) {
           // Si l'utilisateur est déjà connecté, le rediriger
-          const redirectPath = searchParams?.get('redirectedFrom') || '/dashboard'
-          router.replace(redirectPath)
+          const target = safeRedirect(searchParams?.get('redirectedFrom')) || (await homePath(supabase, session.user.id))
+          if (target) router.replace(target)
+          else setError('Votre espace est momentanément indisponible. Rechargez la page.')
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de la session:', error)
@@ -101,10 +103,9 @@ export default function LoginPage() {
 
         // Redirection selon le type
         if (userType === 'professional') {
-          window.location.href = '/professional/pro-dashboard'
+          window.location.href = profile.user_type === 'admin' ? '/admin' : '/professional/pro-dashboard'
         } else {
-          const redirectPath = searchParams?.get('redirectedFrom') || '/client/dashboard'
-          window.location.href = redirectPath
+          window.location.href = safeRedirect(searchParams?.get('redirectedFrom')) || '/client/dashboard'
         }
       }
     } catch (error: any) {

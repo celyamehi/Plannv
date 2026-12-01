@@ -1,5 +1,6 @@
 'use client'
 
+import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase/client'
@@ -18,6 +19,7 @@ interface Appointment {
   staff_member_id: string
   appointment_date: string
   start_time: string
+  status: string
   total_price: number
   services?: { name: string; price: number }
   staff_members?: { first_name: string; last_name: string }
@@ -37,8 +39,6 @@ interface StaffMember {
   id: string
   first_name: string
   last_name: string
-  email: string
-  phone: string
   specialties: string[]
   is_active: boolean
 }
@@ -55,6 +55,8 @@ export default function CashRegisterPage() {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [paymentMethod, setPaymentMethod] = useState<'cash'>('cash')
   const [amountPaid, setAmountPaid] = useState<string>('')
+  // Montant inférieur au reste à payer : acompte (il reste à payer) ou remise (terminé)
+  const [shortfall, setShortfall] = useState<'deposit' | 'discount' | null>(null)
   const [paidAmount, setPaidAmount] = useState<number>(0)
   const [isProcessing, setIsProcessing] = useState(false)
   const [establishmentId, setEstablishmentId] = useState<string | null>(null)
@@ -98,6 +100,8 @@ export default function CashRegisterPage() {
         .from('establishments')
         .select('id')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (!establishment) return
@@ -187,7 +191,7 @@ export default function CashRegisterPage() {
       // D'abord, vérifier s'il y a des collaborateurs sans filtre
       const { data: allStaff, error: allError } = await supabase
         .from('staff_members')
-        .select('*')
+        .select(STAFF_COLUMNS)
         .limit(10)
 
       console.log('🔍 Tous les collaborateurs (sans filtre):', allStaff?.length || 0)
@@ -196,7 +200,7 @@ export default function CashRegisterPage() {
       // Ensuite, charger avec les filtres
       const { data, error } = await supabase
         .from('staff_members')
-        .select('*')
+        .select(STAFF_COLUMNS)
         .eq('establishment_id', estId)
         .eq('is_active', true)
         .order('first_name', { ascending: true })
@@ -295,6 +299,14 @@ export default function CashRegisterPage() {
     }
   }
 
+  const total = Number(appointment?.total_price || appointment?.services?.price || 0)
+  const remaining = Math.max(0, total - paidAmount)
+  const amount = parseFloat(amountPaid)
+  // Déjà payé en totalité : il reste seulement à terminer le rendez-vous
+  const fullyPaid = !!appointment && paidAmount > 0 && paidAmount >= total
+  // Ce qui manque par rapport au prix
+  const missing = !fullyPaid && total > 0 && amount > 0 && amount < remaining ? Math.round((remaining - amount) * 100) / 100 : 0
+
   const processPayment = async () => {
     if (!appointment || !establishmentId) {
       console.error('Données manquantes:', { appointment, establishmentId })
@@ -302,6 +314,17 @@ export default function CashRegisterPage() {
       return
     }
     
+    // Prestation sans prix enregistré : le montant saisi fait foi
+    if (!fullyPaid && (!Number.isFinite(amount) || amount <= 0 || (total > 0 && amount > remaining))) {
+      alert(total > 0 ? `Indiquez un montant entre 1 et ${remaining} DA.` : 'Indiquez le montant payé.')
+      return
+    }
+
+    if (missing > 0 && !shortfall) {
+      alert("Choisissez : il reste à payer, ou c'est une remise.")
+      return
+    }
+
     setIsProcessing(true)
     try {
       console.log('💰 Tentative de paiement:', {
@@ -311,40 +334,38 @@ export default function CashRegisterPage() {
         payment_method: paymentMethod
       })
 
-      // Créer la transaction
-      const { data: transaction, error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
+      // 1. Le rendez-vous d'abord : si la base refuse, aucun paiement n'est enregistré
+      const changes =
+        missing > 0 && shortfall === 'deposit'
+          ? { status: 'partial_paid' }
+          : missing > 0
+          ? { status: 'completed', total_price: paidAmount + amount } // remise : le prix devient ce qui est payé
+          : { status: 'completed' }
+      const before = { status: appointment.status, total_price: appointment.total_price }
+
+      const { data: updated, error: appointmentError } = await supabase
+        .from('appointments')
+        .update(changes)
+        .eq('id', appointment.id)
+        .select('id')
+      if (appointmentError) throw appointmentError
+      if (!updated || updated.length === 0) throw new Error('Ce rendez-vous ne peut pas être modifié.')
+
+      // 2. Le paiement ; en cas d'échec, le rendez-vous reprend son état d'avant
+      if (!fullyPaid) {
+        const { error: transactionError } = await supabase.from('transactions').insert({
           appointment_id: appointment.id,
           establishment_id: establishmentId,
-          amount: parseFloat(amountPaid),
+          amount,
           payment_method: paymentMethod,
-          payment_status: 'paid'
+          payment_status: 'paid',
         })
-        .select()
-        .single()
-
-      if (transactionError) {
-        console.error('❌ Erreur transaction:', transactionError)
-        throw transactionError
+        if (transactionError) {
+          const { error: undoError } = await supabase.from('appointments').update(before).eq('id', appointment.id)
+          if (undoError) console.error('Rendez-vous non rétabli :', undoError)
+          throw transactionError
+        }
       }
-
-      console.log('✅ Transaction créée:', transaction)
-
-      // Mettre à jour le statut du rendez-vous
-      const { error: appointmentError } = await supabase
-        .from('appointments')
-        .update({ 
-          status: 'completed'
-        })
-        .eq('id', appointment.id)
-
-      if (appointmentError) {
-        console.error('❌ Erreur mise à jour RDV:', appointmentError)
-        throw appointmentError
-      }
-
-      console.log('✅ RDV mis à jour')
 
       // Recharger les transactions
       await loadTodayTransactions(establishmentId)
@@ -353,9 +374,16 @@ export default function CashRegisterPage() {
       setAppointment(null)
       setAmountPaid('')
       setPaymentMethod('cash')
+      setShortfall(null)
       
       // Afficher un message de succès
-      alert('Paiement enregistré avec succès !')
+      alert(
+        fullyPaid
+          ? 'Rendez-vous terminé.'
+          : missing > 0 && shortfall === 'deposit'
+          ? `Acompte enregistré. Il reste ${missing} DA à payer.`
+          : 'Paiement enregistré avec succès !'
+      )
       
       // Rediriger vers la page des rendez-vous
       router.push('/professional/appointments')
@@ -643,6 +671,23 @@ export default function CashRegisterPage() {
                     )}
                   </div>
 
+                  {/* Montant inférieur au prix : acompte ou remise */}
+                  {missing > 0 && (
+                    <fieldset className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+                      <legend className="px-1 text-sm font-medium">Il manque {missing} DA</legend>
+                      <div className="space-y-2">
+                        <label htmlFor="shortfall-deposit" className="flex items-start gap-2 text-sm cursor-pointer">
+                          <input id="shortfall-deposit" type="radio" name="shortfall" className="mt-0.5" checked={shortfall === 'deposit'} onChange={() => setShortfall('deposit')} />
+                          <span><strong>Il reste à payer</strong> : acompte de {amount} DA, reste {missing} DA</span>
+                        </label>
+                        <label htmlFor="shortfall-discount" className="flex items-start gap-2 text-sm cursor-pointer">
+                          <input id="shortfall-discount" type="radio" name="shortfall" className="mt-0.5" checked={shortfall === 'discount'} onChange={() => setShortfall('discount')} />
+                          <span><strong>C&apos;est une remise</strong> : remise de {missing} DA, la cliente paie {amount} DA et le rendez-vous est terminé</span>
+                        </label>
+                      </div>
+                    </fieldset>
+                  )}
+
                   {/* Méthode de paiement */}
                   <div>
                     <label className="block text-sm font-medium mb-2">Méthode de paiement</label>
@@ -662,7 +707,7 @@ export default function CashRegisterPage() {
                   <div className="flex space-x-3">
                     <Button
                       onClick={processPayment}
-                      disabled={!amountPaid || parseFloat(amountPaid) <= 0 || isProcessing}
+                      disabled={isProcessing || !amountPaid || (parseFloat(amountPaid) <= 0 && !fullyPaid) || (missing > 0 && !shortfall)}
                       className="flex-1 bg-green-600 hover:bg-green-700"
                     >
                       {isProcessing ? (
@@ -670,7 +715,7 @@ export default function CashRegisterPage() {
                       ) : (
                         <Check className="w-4 h-4 mr-2" />
                       )}
-                      Valider le paiement
+                      {fullyPaid ? 'Terminer le rendez-vous' : 'Valider le paiement'}
                     </Button>
                     <Button
                       variant="outline"

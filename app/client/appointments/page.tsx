@@ -1,5 +1,6 @@
 'use client'
 
+import { clientStepLabel } from '@/lib/appointment-step'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -296,7 +297,7 @@ export default function AppointmentsPage() {
                       <div className="flex items-center space-x-2 mb-2">
                         <h3 className="font-semibold text-lg">{appointment.service?.name}</h3>
                         <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(displayStatus(appointment))}`}>
-                          {getStatusText(displayStatus(appointment))}
+                          {displayStatus(appointment) === 'expired' ? getStatusText('expired') : clientStepLabel(appointment)}
                         </span>
                       </div>
 
@@ -341,7 +342,7 @@ export default function AppointmentsPage() {
                       </Button>
                     )}
 
-                    {appointment.status === 'pending' &&
+                    {(appointment.status === 'pending' || appointment.status === 'confirmed') &&
                       !isAppointmentPast(appointment.appointment_date, appointment.start_time) && (
                       <Button
                         variant="outline"

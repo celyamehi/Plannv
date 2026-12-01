@@ -4,6 +4,7 @@ import { notifyNewBooking } from '@/lib/notify'
 import { bookingErrorMessage } from '@/lib/booking-errors'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 
+import { displayAddress } from '@/lib/city'
 import { normalizePhone } from '@/lib/phone'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -107,7 +108,7 @@ export default function BookingConfirmationStep({
         end_time: formattedEndTime,
         client_notes: notes,
         total_price: prestation.service.price || 0,
-        status: 'pending'
+        status: 'confirmed'
       }
 
       const { data, error } = await supabase
@@ -238,7 +239,7 @@ export default function BookingConfirmationStep({
         <h2 className="text-2xl font-bold">{establishment.name}</h2>
         <div className="flex items-center gap-2 text-gray-600 text-sm mt-1">
           <MapPin className="w-4 h-4" />
-          <span>{establishment.address}, {establishment.city}</span>
+          <span>{displayAddress(establishment)}</span>
           {(establishment.average_rating ?? 0) > 0 && (establishment.total_reviews ?? 0) > 0 && (
             <>
               <span className="mx-2">•</span>
@@ -374,7 +375,7 @@ export default function BookingConfirmationStep({
             </div>
             
             <div className="text-sm">
-              <Link href="/forgot-password" className="text-nude-600 hover:text-nude-700">
+              <Link href="/forgot-password" target="_blank" className="text-nude-600 hover:text-nude-700">
                 Mot de passe oublié ?
               </Link>
             </div>

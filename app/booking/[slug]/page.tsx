@@ -1,5 +1,6 @@
 'use client'
 
+import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -125,7 +126,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
                 end_time: formattedEndTime,
                 client_notes: pendingBooking.notes || '',
                 total_price: serviceData.price || 0,
-                status: 'pending'
+                status: 'confirmed'
               }
 
               // Créer le rendez-vous
@@ -212,7 +213,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
         // Récupérer les collaborateurs
         const { data: staffData } = await supabase
           .from('staff_members')
-          .select('*')
+          .select(STAFF_COLUMNS)
           .eq('establishment_id', estData.id)
           .eq('is_active', true)
 
@@ -373,7 +374,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
           .from('appointments')
           .insert({
             ...appointmentData,
-            status: 'pending'
+            status: 'confirmed'
           })
           .select()
           .single()
@@ -413,6 +414,16 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
   // Utiliser directement les prestations sélectionnées
   const currentPrestations = selectedPrestations
 
+  // Retour à la sélection : la prestation en cours sera rajoutée à la prochaine validation,
+  // on la retire ici pour ne pas la réserver deux fois
+  const leaveAuthStep = () => {
+    setSelectedPrestations((prev) => {
+      const i = prev.map((p) => p.service.id === selectedService && p.staff.id === selectedStaff?.id).lastIndexOf(true)
+      return i < 0 ? prev : prev.filter((_, index) => index !== i)
+    })
+    setShowAuthStep(false)
+  }
+
   // Si on affiche l'étape d'authentification
   if (showAuthStep && currentPrestations.length > 0 && selectedDate && selectedTime) {
     return (
@@ -421,7 +432,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
         <header className="bg-white border-b border-gray-200">
           <div className="container mx-auto px-4 py-4">
             <button 
-              onClick={() => setShowAuthStep(false)} 
+              onClick={leaveAuthStep}
               className="flex items-center text-gray-600 hover:text-gray-900"
             >
               <ArrowLeft className="w-5 h-5 mr-2" />
@@ -444,7 +455,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
             selectedDate={selectedDate}
             selectedTime={selectedTime}
             notes={notes}
-            onBack={() => setShowAuthStep(false)}
+            onBack={leaveAuthStep}
             onAddService={() => {
               // Sauvegarder toutes les prestations actuelles dans l'état
               setSelectedPrestations([...currentPrestations])

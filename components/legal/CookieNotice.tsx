@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
-const KEY = 'kalendo-cookie-notice'
+const KEY = 'kalendo-cookie-notice-2'
 const TWELVE_MONTHS = 365 * 24 * 60 * 60 * 1000
 
 export default function CookieNotice() {
@@ -39,7 +39,7 @@ export default function CookieNotice() {
       className="fixed inset-x-3 bottom-20 lg:bottom-4 lg:left-4 lg:right-auto lg:max-w-md z-[60] bg-white border border-gray-200 rounded-2xl shadow-lg p-4"
     >
       <p className="text-sm text-gray-700 leading-relaxed">
-        Kalendo utilise seulement des cookies indispensables (connexion, réservation en cours). Aucune publicité, aucun suivi.{' '}
+        Kalendo utilise seulement des cookies indispensables (connexion, réservation en cours) et une mesure de fréquentation sans cookie. Aucune publicité.{' '}
         <Link href="/cookies" className="text-nude-700 underline">En savoir plus</Link>
       </p>
       <button

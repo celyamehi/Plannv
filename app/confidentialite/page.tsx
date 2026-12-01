@@ -11,7 +11,7 @@ export default function ConfidentialitePage() {
   return (
     <LegalLayout
       title="Politique de confidentialité"
-      updatedAt="27 novembre 2026"
+      updatedAt="1er décembre 2026"
       current="/confidentialite"
       intro={
         <p>
@@ -36,6 +36,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="2. Données collectées">
         <ul>
           <li><strong>Compte</strong> : nom, email, téléphone, mot de passe (chiffré, jamais lisible par nous), type de compte.</li>
+          <li><strong>Fréquentation</strong> : pages publiques vues, site d&apos;origine, pays, type d&apos;appareil et navigateur, sans cookie.</li>
           <li><strong>Rendez-vous</strong> : salon, prestation, date, heure, prix, statut, notes que vous ajoutez.</li>
           <li><strong>Avis et favoris</strong> : notes, commentaires, salons enregistrés.</li>
           <li><strong>Établissements</strong> : informations du salon, adresse et position sur la carte, photos, équipe, horaires, prestations, encaissements saisis dans la caisse.</li>
@@ -61,7 +62,7 @@ export default function ConfidentialitePage() {
           <li><strong>L&apos;établissement</strong> où vous réservez : votre nom, téléphone, la prestation et vos notes.</li>
           <li>
             <strong>Nos prestataires techniques</strong>, uniquement pour faire fonctionner le service : Supabase (base de
-            données, comptes, photos), Vercel (hébergement du site), Resend ou Gmail (emails), Google (si vous choisissez
+            données, comptes, photos), Vercel (hébergement du site et mesure de fréquentation), Resend ou Gmail (emails), Google (si vous choisissez
             « Continuer avec Google »), OpenFreeMap et Photon / OpenStreetMap (affichage de la carte et recherche d&apos;adresse).
           </li>
           <li>Les autorités, uniquement si la loi nous y oblige.</li>
@@ -104,7 +105,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="8. Cookies">
         <p>
           Kalendo n&apos;utilise que des cookies et stockages indispensables au fonctionnement (connexion, réservation en
-          cours). Aucun cookie publicitaire ni de mesure d&apos;audience. Détails sur la page{' '}
+          cours). Aucun cookie publicitaire. La mesure de fréquentation n&apos;utilise pas de cookie. Détails sur la page{' '}
           <Link href="/cookies">cookies</Link>.
         </p>
       </LegalSection>

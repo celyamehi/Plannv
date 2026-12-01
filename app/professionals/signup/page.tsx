@@ -1,5 +1,6 @@
 'use client'
 
+import { salonSlug } from '@/lib/salon-slug'
 import { validateSalonLocation } from '../../../lib/location-validation'
 import TermsCheckbox from '../../../components/legal/TermsCheckbox'
 import AuthTopBar from '../../../components/auth/AuthTopBar'
@@ -226,19 +227,15 @@ export default function ProfessionalSignupPage() {
       }
 
       // Créer l'établissement
-      const slug = establishmentInfo.establishmentName
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .trim()
-
-      const { error: establishmentError } = await supabase
+      // Nom déjà pris : on essaie avec la ville, puis avec un numéro
+      let establishmentError: any = null
+      for (let n = 0; n < 8; n++) {
+        const { error } = await supabase
         .from('establishments')
         .insert({
           owner_id: userId,
           name: establishmentInfo.establishmentName,
-          slug: slug,
+          slug: salonSlug(establishmentInfo.establishmentName, establishmentInfo.city, n),
           category: establishmentInfo.category,
           address: establishmentInfo.address,
           city: establishmentInfo.city,
@@ -249,6 +246,9 @@ export default function ProfessionalSignupPage() {
           description: establishmentInfo.description,
           is_active: true,
         })
+        establishmentError = error
+        if (!error || error.code !== '23505') break
+      }
 
       if (establishmentError) throw establishmentError
 
@@ -258,9 +258,8 @@ export default function ProfessionalSignupPage() {
       if (recipientEmail) {
         fetch('/api/send-welcome-email', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || ''}` },
           body: JSON.stringify({
-            to: recipientEmail,
             fullName: recipientName,
             userType: 'professional_completed',
             establishmentName: establishmentInfo.establishmentName
@@ -357,7 +356,7 @@ export default function ProfessionalSignupPage() {
                   <Input
                     id="fullName"
                     type="text"
-                    placeholder="Jean Dupont"
+                    placeholder="Votre nom"
                     value={personalInfo.fullName}
                     onChange={(e) => setPersonalInfo({ ...personalInfo, fullName: e.target.value })}
                     required
@@ -371,7 +370,7 @@ export default function ProfessionalSignupPage() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="jean@salon.com"
+                    placeholder="votre@email.com"
                     value={personalInfo.email}
                     onChange={(e) => setPersonalInfo({ ...personalInfo, email: e.target.value })}
                     required

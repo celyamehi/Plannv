@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyChange } from '@/lib/notify'
 import { clientStepLabel } from '@/lib/appointment-step'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -16,7 +17,6 @@ import ReviewModal from '@/components/appointments/ReviewModal'
 export default function AppointmentsPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
-  const [profile, setProfile] = useState<any>(null)
   const [appointments, setAppointments] = useState<any[]>([])
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past' | 'cancelled'>('all')
   const [showReviewModal, setShowReviewModal] = useState(false)
@@ -47,14 +47,6 @@ export default function AppointmentsPage() {
         return
       }
 
-      // Récupérer le profil client
-      const { data: clientData } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('id', session.user.id)
-        .single()
-
-      setProfile(clientData)
       fetchAppointments(session.user.id)
     } catch (error) {
       console.error('Erreur:', error)
@@ -94,6 +86,7 @@ export default function AppointmentsPage() {
         .eq('id', appointmentId)
 
       if (error) throw error
+      notifyChange(appointmentId)
 
       setAppointments((prev) =>
         prev.map((appointment) =>

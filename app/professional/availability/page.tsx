@@ -45,7 +45,7 @@ const DAYS = [
 
 const defaultSchedule = DAYS.reduce<Record<number, DaySchedule>>((acc, day) => {
   acc[day.value] = {
-    enabled: day.value >= 1 && day.value <= 6,
+    enabled: day.value !== 5, // fermé le vendredi
     start: "09:00",
     end: "18:00"
   }
@@ -87,6 +87,8 @@ export default function AvailabilityPage() {
         .from("establishments")
         .select("id")
         .eq("owner_id", session.user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .single()
 
       if (!establishment) return

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { normalizePhone } from '@/lib/phone'
 import { isPromoActive, effectivePrice } from '@/lib/promo'
-import { notifyNewBooking } from '@/lib/notify'
+import { notifyChange, notifyNewBooking } from '@/lib/notify'
 import { bookingErrorMessage } from '@/lib/booking-errors'
 import { ArrowLeft, Check } from 'lucide-react'
 
@@ -385,6 +385,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
 
       // Prévenir la gérante (nouvelle demande uniquement, pas une modification)
       if (!editingAppointmentId) notifyNewBooking([result.id])
+      else notifyChange(result.id)
 
       // Rediriger vers la confirmation
       router.push(`/booking/confirmation/${result.id}`)

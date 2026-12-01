@@ -30,6 +30,7 @@ export const viewport: Viewport = {
 }
 
 import AuthRedirectCatch from '@/components/auth/AuthRedirectCatch'
+import AppToaster from '@/components/AppToaster'
 import Audience from '@/components/Audience'
 import CookieNotice from '@/components/legal/CookieNotice'
 
@@ -48,6 +49,7 @@ export default function RootLayout({
         <AuthRedirectCatch />
         {children}
         <CookieNotice />
+        <AppToaster />
         <Audience />
       </body>
     </html>

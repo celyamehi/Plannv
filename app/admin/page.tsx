@@ -297,10 +297,11 @@ export default function AdminDashboard() {
 
       // 2. Activer l'établissement
       if (selectedUser.establishment) {
-        await supabase
+        const { error: salonError } = await supabase
           .from('establishments')
           .update({ is_active: true })
           .eq('owner_id', selectedUser.id)
+        if (salonError) throw salonError
       }
 
       // 3. Enregistrer dans l'historique des paiements (table subscriptions)
@@ -394,10 +395,11 @@ export default function AdminDashboard() {
 
       // 2. Désactiver l'établissement du salon
       if (selectedUser.establishment) {
-        await supabase
+        const { error: salonError } = await supabase
           .from('establishments')
           .update({ is_active: false })
           .eq('owner_id', selectedUser.id)
+        if (salonError) throw salonError
       }
 
       // 3. Logger l'action dans admin_logs avec le motif
@@ -468,10 +470,11 @@ export default function AdminDashboard() {
 
       // 2. Réactiver l'établissement si la période est encore valide
       if (userToReactivate.establishment) {
-        await supabase
+        const { error: salonError } = await supabase
           .from('establishments')
           .update({ is_active: hasValidDate })
           .eq('owner_id', userToReactivate.id)
+        if (salonError) throw salonError
       }
 
       // 3. Logger l'action dans admin_logs
@@ -517,66 +520,15 @@ export default function AdminDashboard() {
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      console.log('🗑️ Suppression utilisateur:', selectedUser.email)
-
-      // 1. Supprimer les rendez-vous liés à l'établissement
-      if (selectedUser.establishment) {
-        await supabase
-          .from('appointments')
-          .delete()
-          .eq('establishment_id', selectedUser.establishment.id)
-        
-        await supabase
-          .from('services')
-          .delete()
-          .eq('establishment_id', selectedUser.establishment.id)
-        
-        await supabase
-          .from('transactions')
-          .delete()
-          .eq('establishment_id', selectedUser.establishment.id)
-        
-        await supabase
-          .from('establishments')
-          .delete()
-          .eq('id', selectedUser.establishment.id)
+      const res = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ userId: selectedUser.id }),
+      })
+      if (!res.ok) {
+        const result = await res.json().catch(() => ({}))
+        throw new Error(result.error || 'Suppression impossible.')
       }
-
-      // 2. Supprimer les abonnements
-      try {
-        await supabase
-          .from('subscriptions')
-          .delete()
-          .eq('user_id', selectedUser.id)
-      } catch (e) {
-        // Table optionnelle
-      }
-
-      // 3. Logger la suppression
-      try {
-        await supabase.from('admin_logs').insert({
-          admin_id: session?.user.id,
-          action: 'delete_user',
-          target_user_id: null,
-          target_type: 'user',
-          details: {
-            deleted_user_id: selectedUser.id,
-            salon_name: selectedUser.establishment?.name || 'Sans salon',
-            user_email: selectedUser.email,
-            user_name: selectedUser.full_name
-          }
-        })
-      } catch (e) {
-        // Table optionnelle
-      }
-
-      // 4. Supprimer le profil
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', selectedUser.id)
-
-      if (profileError) throw profileError
 
       const deletedUserId = selectedUser.id
       setShowModal(null)
@@ -1144,7 +1096,7 @@ export default function AdminDashboard() {
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
-                          ) : (
+                          ) : user.user_type === 'admin' ? null : (
                             <button
                               onClick={() => {
                                 setSelectedUser(user)

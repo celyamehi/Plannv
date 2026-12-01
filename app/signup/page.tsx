@@ -155,9 +155,8 @@ export default function SignupPage() {
           // Envoi de l'e-mail de bienvenue (non-bloquant)
           fetch('/api/send-welcome-email', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
             body: JSON.stringify({
-              to: email,
               fullName: fullName,
               userType: userType
             })
@@ -377,7 +376,7 @@ export default function SignupPage() {
                   <input
                     id="fullName"
                     type="text"
-                    placeholder="Jean Dupont"
+                    placeholder="Votre nom"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
@@ -408,7 +407,7 @@ export default function SignupPage() {
                     id="phone"
                     required
                     type="tel"
-                    placeholder="06 12 34 56 78"
+                    placeholder="0551 23 45 67"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-nude-500 focus:border-transparent transition-all"

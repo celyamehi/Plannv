@@ -251,6 +251,7 @@ export default function CashRegisterPage() {
           appointments (
             guest_name,
             client_id,
+            staff_member_id,
             services (name),
             staff_members (first_name, last_name)
           )
@@ -279,6 +280,7 @@ export default function CashRegisterPage() {
           appointments (
             guest_name,
             client_id,
+            staff_member_id,
             services (name),
             staff_members (first_name, last_name)
           )
@@ -288,8 +290,8 @@ export default function CashRegisterPage() {
       // Appliquer le filtre de date si défini
       if (startDate) {
         query = query.gte('created_at', startDate)
-      } else {
-        // Par défaut, utiliser aujourd'hui si aucune date de début n'est définie
+      } else if (!endDate) {
+        // Par défaut, utiliser aujourd'hui si aucune date n'est définie
         const today = new Date().toISOString().split('T')[0]
         query = query.gte('created_at', today)
       }
@@ -309,11 +311,7 @@ export default function CashRegisterPage() {
       
       // Appliquer le filtre de collaborateur si différent de 'all'
       if (selectedStaffId !== 'all') {
-        transactions = transactions.filter(t => 
-          t.appointments?.staff_members?.first_name && 
-          t.appointments?.staff_members?.last_name &&
-          `${t.appointments.staff_members.first_name} ${t.appointments.staff_members.last_name}`.toLowerCase().includes(selectedStaffId.toLowerCase())
-        )
+        transactions = transactions.filter(t => t.appointments?.staff_member_id === selectedStaffId)
       }
 
       setFilteredTransactions(transactions)
@@ -458,6 +456,15 @@ export default function CashRegisterPage() {
     return `${n} pourboire${n > 1 ? 's' : ''}`
   }
 
+  const selectedStaff = staffMembers.find(m => m.id === selectedStaffId)
+  const staffLabel = selectedStaff ? [selectedStaff.first_name, selectedStaff.last_name].filter(Boolean).join(' ') : "toute l'équipe"
+  const frDate = (d: string) => d.split('-').reverse().join('/')
+  const periodLabel = startDate && endDate
+    ? startDate === endDate ? `le ${frDate(startDate)}` : `du ${frDate(startDate)} au ${frDate(endDate)}`
+    : startDate ? `depuis le ${frDate(startDate)}`
+    : endDate ? `jusqu'au ${frDate(endDate)}`
+    : "aujourd'hui"
+
   const resetFilters = () => {
     setTipsOnly(false)
     setSelectedStaffId('all')
@@ -533,7 +540,26 @@ export default function CashRegisterPage() {
           </CardHeader>
           {showFilters && (
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {/* Filtre montants : tout ou pourboires */}
+                <div>
+                  <span className="block text-sm font-medium mb-2">Afficher</span>
+                  <div className="space-y-2 border border-gray-300 rounded-md p-2" role="radiogroup" aria-label="Afficher">
+                    {([[false, 'Tous les paiements'], [true, 'Pourboires uniquement']] as const).map(([value, label]) => (
+                      <label key={label} className="flex items-center space-x-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
+                        <input
+                          type="radio"
+                          name="affichage"
+                          checked={tipsOnly === value}
+                          onChange={() => setTipsOnly(value)}
+                          className="text-nude-600"
+                        />
+                        <span className="text-sm">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Filtre collaborateur - Version temporaire avec boutons radio */}
                 <div>
                   <label className="block text-sm font-medium mb-2">
@@ -559,15 +585,15 @@ export default function CashRegisterPage() {
                         <input
                           type="radio"
                           name="collaborateur"
-                          value={`${member.first_name} ${member.last_name}`}
-                          checked={selectedStaffId === `${member.first_name} ${member.last_name}`}
+                          value={member.id}
+                          checked={selectedStaffId === member.id}
                           onChange={(e) => {
                             console.log('📻 Radio change:', e.target.value)
                             handleStaffChange(e.target.value)
                           }}
                           className="text-nude-600"
                         />
-                        <span className="text-sm">{member.first_name} {member.last_name}</span>
+                        <span className="text-sm">{[member.first_name, member.last_name].filter(Boolean).join(' ')}</span>
                       </label>
                     ))}
                   </div>
@@ -599,6 +625,17 @@ export default function CashRegisterPage() {
                   />
                 </div>
               </div>
+
+              {tipsOnly && (
+                <div className="mt-4 p-4 rounded-lg bg-nude-50 border border-nude-200 flex flex-wrap items-center justify-between gap-2" aria-live="polite">
+                  <span className="text-sm text-gray-700">
+                    Pourboires de <strong>{staffLabel}</strong> · {periodLabel}
+                  </span>
+                  <span className="text-xl font-bold text-nude-800">
+                    {tipsOf().toFixed(2)}DA <span className="text-sm font-normal text-gray-500">({tipCount()})</span>
+                  </span>
+                </div>
+              )}
             </CardContent>
           )}
         </Card>
@@ -863,30 +900,9 @@ export default function CashRegisterPage() {
                   {tipsOnly ? 'Pourboires' : startDate || endDate ? 'Transactions filtrées' : 'Transactions du jour'}
                 </span>
                 <span className="text-sm font-normal text-gray-500">
-                  {startDate || endDate 
-                    ? `${startDate || 'Début'} - ${endDate || "Aujourd'hui"}`
-                    : new Date().toLocaleDateString('fr-FR')
-                  }
+                  {startDate || endDate ? periodLabel : new Date().toLocaleDateString('fr-FR')}
                 </span>
               </CardTitle>
-              <div className="flex flex-wrap gap-2 pt-2" role="group" aria-label="Afficher">
-                {([[false, 'Tout'], [true, 'Pourboires uniquement']] as const).map(([value, label]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={tipsOnly === value}
-                    onClick={() => setTipsOnly(value)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm transition-colors ${
-                      tipsOnly === value
-                        ? 'border-nude-700 bg-nude-50 text-nude-800 font-semibold'
-                        : 'border-gray-200 text-gray-600 hover:border-nude-300'
-                    }`}
-                  >
-                    {value && <Heart className="w-4 h-4" />}
-                    {label}
-                  </button>
-                ))}
-              </div>
             </CardHeader>
             <CardContent>
               {visibleTransactions.length > 0 ? (
@@ -910,6 +926,7 @@ export default function CashRegisterPage() {
                           </span>
                           <span>•</span>
                           <span>
+                            {(startDate || endDate) && `${new Date(transaction.created_at).toLocaleDateString('fr-FR')} `}
                             {new Date(transaction.created_at).toLocaleTimeString('fr-FR', {
                               hour: '2-digit',
                               minute: '2-digit'

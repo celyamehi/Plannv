@@ -1,5 +1,6 @@
 'use client'
 
+import { isSalonBookable } from '@/lib/salon-bookable'
 import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -38,6 +39,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
   const serviceId = searchParams.get('service')
 
   const [establishment, setEstablishment] = useState<any>(null)
+  const [bookingOpen, setBookingOpen] = useState(true)
   const [services, setServices] = useState<Service[]>([])
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [selectedService, setSelectedService] = useState<string | null>(serviceId)
@@ -195,6 +197,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
 
       if (estData) {
         setEstablishment(estData)
+        setBookingOpen(await isSalonBookable(supabase, estData.id))
 
         // Récupérer les services
         const { data: servicesData } = await supabase
@@ -403,6 +406,23 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-nude-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Chargement...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Abonnement du salon terminé : plus de nouvelle réservation (déplacer un rendez-vous existant reste possible)
+  if (!bookingOpen && !searchParams.get('appointmentId')) {
+    const tel = establishment?.phone
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-4">
+          <h1 className="text-xl font-bold text-gray-900">{establishment?.name}</h1>
+          <p className="text-gray-700">Ce salon ne prend pas de réservation en ligne pour le moment. Contactez-le directement.</p>
+          {tel && <p className="text-lg font-semibold select-all">{tel}</p>}
+          <Link href={`/establishments/${params.slug}`} className="inline-block text-nude-700 font-medium underline underline-offset-2">
+            Retour à la fiche du salon
+          </Link>
         </div>
       </div>
     )

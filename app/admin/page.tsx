@@ -1,5 +1,6 @@
 'use client'
 
+import { nextPeriod } from '@/lib/subscription'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -266,8 +267,19 @@ export default function AdminDashboard() {
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const plan = PLAN_OPTIONS.find(p => p.value === activationForm.plan)
-      const endsAt = new Date()
-      endsAt.setDate(endsAt.getDate() + (plan?.duration || 30))
+      // Date de fin lue au moment de valider : la liste affichée peut dater
+      const { data: fresh, error: freshError } = await supabase
+        .from('profiles')
+        .select('subscription_status, subscription_ends_at')
+        .eq('id', selectedUser.id)
+        .single()
+      if (freshError) throw freshError
+      const { startsAt, endsAt } = nextPeriod({
+        days: plan?.duration || 30,
+        isTrial: activationForm.plan === 'trial',
+        currentStatus: fresh.subscription_status,
+        currentEnd: fresh.subscription_ends_at,
+      })
 
       const newStatus = activationForm.plan === 'trial' ? 'trial' : 'active'
       console.log('Activation abonnement:', { userId: selectedUser.id, newStatus, endsAt: endsAt.toISOString() })
@@ -314,7 +326,7 @@ export default function AdminDashboard() {
             amount: activationForm.plan === 'trial' ? 0 : activationForm.amount,
             currency: 'DZD',
             status: 'active',
-            starts_at: new Date().toISOString(),
+            starts_at: startsAt.toISOString(),
             ends_at: endsAt.toISOString(),
             payment_method: activationForm.plan === 'trial' ? 'gratuit' : activationForm.paymentMethod,
             payment_reference: activationForm.paymentReference.trim() || null,
@@ -2012,6 +2024,19 @@ export default function AdminDashboard() {
                   {activationForm.plan === 'trial' ? 'Essai gratuit (30 jours)' : 'Actif'}
                 </span>
               </div>
+              {selectedUser && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Nouvelle date de fin :</span>
+                  <span className="font-bold text-gray-900">
+                    {nextPeriod({
+                      days: PLAN_OPTIONS.find(p => p.value === activationForm.plan)?.duration || 30,
+                      isTrial: activationForm.plan === 'trial',
+                      currentStatus: selectedUser.subscription_status,
+                      currentEnd: selectedUser.subscription_ends_at,
+                    }).endsAt.toLocaleDateString('fr-FR')}
+                  </span>
+                </div>
+              )}
               {activationForm.plan !== 'trial' && (
                 <div className="flex justify-between text-sm font-extrabold pt-1 border-t border-gray-200/80">
                   <span className="text-gray-700">Montant total :</span>

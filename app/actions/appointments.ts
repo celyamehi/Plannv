@@ -46,14 +46,14 @@ export async function deleteAppointmentAction(appointmentId: string) {
             return { error: 'Seuls les rendez-vous annulés peuvent être supprimés' }
         }
 
-        // 4. Supprimer le rendez-vous
+        // 4. Le masquer de la liste de la cliente ; le salon garde l'annulation dans son historique
         const { error: deleteError } = await adminAuthClient
             .from('appointments')
-            .delete()
+            .update({ client_hidden_at: new Date().toISOString() })
             .eq('id', appointmentId)
 
         if (deleteError) {
-            console.error('Erreur suppression admin:', deleteError)
+            console.error('Rendez-vous non masqué :', deleteError)
             return { error: 'Erreur lors de la suppression' }
         }
 

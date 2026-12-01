@@ -70,7 +70,8 @@ export default function AppointmentsPage() {
         .order('appointment_date', { ascending: false })
         .order('start_time', { ascending: false })
 
-      setAppointments(data || [])
+      // Les rendez-vous annulés que la cliente a retirés de sa liste
+      setAppointments((data || []).filter((a) => !a.client_hidden_at))
     } catch (error) {
       console.error('Erreur récupération rendez-vous:', error)
     }
@@ -113,7 +114,7 @@ export default function AppointmentsPage() {
   }
 
   const handleDeleteAppointment = async (appointmentId: string) => {
-    if (!confirm('Voulez-vous supprimer définitivement ce rendez-vous annulé de votre liste ?')) return
+    if (!confirm('Retirer ce rendez-vous annulé de votre liste ?')) return
 
     try {
       const result = await deleteAppointmentAction(appointmentId)
@@ -123,7 +124,7 @@ export default function AppointmentsPage() {
       }
 
       setAppointments((prev) => prev.filter((appointment) => appointment.id !== appointmentId))
-      alert('Rendez-vous supprimé avec succès')
+      alert('Rendez-vous retiré de votre liste')
     } catch (error: any) {
       console.error('Erreur suppression rendez-vous:', error)
       alert(error.message || "Impossible de supprimer ce rendez-vous. Veuillez réessayer.")

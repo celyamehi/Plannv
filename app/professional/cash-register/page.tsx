@@ -9,7 +9,7 @@ import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 import ProSidebar from '../../../components/layout/ProSidebar'
-import { Receipt, ArrowLeft, Check, X, DollarSign, Calendar, User, Scissors, Calculator, Filter, RefreshCw } from 'lucide-react'
+import { Receipt, ArrowLeft, Check, X, DollarSign, Calendar, User, Scissors, Calculator, Filter, RefreshCw, CreditCard, Heart } from 'lucide-react'
 
 interface Appointment {
   id: string
@@ -30,6 +30,7 @@ interface Transaction {
   appointment_id: string
   amount: number
   payment_method: 'cash' | 'card' | 'mobile'
+  tip_amount?: number | null
   payment_status: 'paid' | 'pending' | 'refunded'
   created_at: string
   appointments?: Appointment
@@ -53,7 +54,8 @@ export default function CashRegisterPage() {
   const [todayTransactions, setTodayTransactions] = useState<Transaction[]>([])
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([])
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
-  const [paymentMethod, setPaymentMethod] = useState<'cash'>('cash')
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash')
+  const [tip, setTip] = useState<string>('')
   const [amountPaid, setAmountPaid] = useState<string>('')
   // Montant inférieur au reste à payer : acompte (il reste à payer) ou remise (terminé)
   const [shortfall, setShortfall] = useState<'deposit' | 'discount' | null>(null)
@@ -327,6 +329,9 @@ export default function CashRegisterPage() {
   // Ce qui manque par rapport au prix
   const missing = !fullyPaid && total > 0 && amount > 0 && amount < remaining ? Math.round((remaining - amount) * 100) / 100 : 0
 
+  // Pourboire facultatif : compté à part, jamais dans le prix de la prestation
+  const tipAmount = tip.trim() === '' ? 0 : Number(tip)
+
   const processPayment = async () => {
     if (!appointment || !establishmentId) {
       console.error('Données manquantes:', { appointment, establishmentId })
@@ -340,6 +345,10 @@ export default function CashRegisterPage() {
       return
     }
 
+    if (!fullyPaid && (!Number.isFinite(tipAmount) || tipAmount < 0)) {
+      alert('Le pourboire doit être un montant positif, ou vide.')
+      return
+    }
     if (missing > 0 && !shortfall) {
       alert("Choisissez : il reste à payer, ou c'est une remise.")
       return
@@ -378,6 +387,7 @@ export default function CashRegisterPage() {
           establishment_id: establishmentId,
           amount,
           payment_method: paymentMethod,
+          ...(tipAmount > 0 ? { tip_amount: tipAmount } : {}),
           payment_status: 'paid',
         })
         if (transactionError) {
@@ -394,6 +404,7 @@ export default function CashRegisterPage() {
       setAppointment(null)
       setAmountPaid('')
       setPaymentMethod('cash')
+      setTip('')
       setShortfall(null)
       
       // Afficher un message de succès
@@ -417,11 +428,11 @@ export default function CashRegisterPage() {
   }
 
   const getPaymentMethodIcon = (method: string) => {
-    return <DollarSign className="w-4 h-4" />
+    return method === 'card' ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />
   }
 
   const getPaymentMethodLabel = (method: string) => {
-    return 'Espèces'
+    return method === 'card' ? 'Carte' : method === 'mobile' ? 'Mobile' : 'Espèces'
   }
 
   const calculateTotal = () => {
@@ -433,6 +444,9 @@ export default function CashRegisterPage() {
       .filter(t => t.payment_method === method)
       .reduce((sum, transaction) => sum + transaction.amount, 0)
   }
+
+  const tipsOf = (method?: string) =>
+    filteredTransactions.filter(t => !method || t.payment_method === method).reduce((sum, t) => sum + Number(t.tip_amount || 0), 0)
 
   const resetFilters = () => {
     setSelectedStaffId('all')
@@ -579,7 +593,7 @@ export default function CashRegisterPage() {
         </Card>
 
         {/* Statistiques du jour */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -608,7 +622,33 @@ export default function CashRegisterPage() {
               </div>
               <p className="text-xs text-muted-foreground">
                 {filteredTransactions.filter(t => t.payment_method === 'cash').length} paiements
+                {tipsOf('cash') > 0 && ` · + ${tipsOf('cash').toFixed(2)}DA de pourboires`}
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Carte</CardTitle>
+              <CreditCard className="h-4 w-4 text-nude-700" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-nude-700">{calculateByMethod('card').toFixed(2)}DA</div>
+              <p className="text-xs text-muted-foreground">
+                {filteredTransactions.filter(t => t.payment_method === 'card').length} paiements
+                {tipsOf('card') > 0 && ` · + ${tipsOf('card').toFixed(2)}DA de pourboires`}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pourboires</CardTitle>
+              <Heart className="h-4 w-4 text-nude-700" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-nude-700">{tipsOf().toFixed(2)}DA</div>
+              <p className="text-xs text-muted-foreground">non compris dans le total</p>
             </CardContent>
           </Card>
         </div>
@@ -678,7 +718,7 @@ export default function CashRegisterPage() {
                         type="number"
                         value={amountPaid}
                         onChange={(e) => setAmountPaid(e.target.value)}
-                        className="w-full pl-8 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
+                        className="w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
                         placeholder="0.00"
                         step="0.01"
                         min="0"
@@ -711,17 +751,51 @@ export default function CashRegisterPage() {
                   {/* Méthode de paiement */}
                   <div>
                     <label className="block text-sm font-medium mb-2">Méthode de paiement</label>
-                    <div className="flex items-center justify-center">
-                      <Button
-                        variant="default"
-                        disabled
-                        className="flex flex-col items-center space-y-2 h-20 w-32"
-                      >
-                        <DollarSign className="w-6 h-6" />
-                        <span className="text-sm">Espèces</span>
-                      </Button>
+                    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Méthode de paiement">
+                      {([['cash', 'Espèces', DollarSign], ['card', 'Carte', CreditCard]] as const).map(([value, label, Icon]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={paymentMethod === value}
+                          onClick={() => setPaymentMethod(value)}
+                          className={`flex flex-col items-center justify-center gap-2 h-20 rounded-lg border-2 ${
+                            paymentMethod === value
+                              ? 'border-nude-700 bg-nude-50 text-nude-800 font-semibold'
+                              : 'border-gray-200 text-gray-600 hover:border-nude-300'
+                          }`}
+                        >
+                          <Icon className="w-6 h-6" />
+                          <span className="text-sm">{label}</span>
+                        </button>
+                      ))}
                     </div>
+                    {paymentMethod === 'card' && (
+                      <p className="text-xs text-gray-500 mt-2">Encaissez sur votre terminal : Kalendo enregistre seulement le paiement.</p>
+                    )}
                   </div>
+
+                  {/* Pourboire facultatif */}
+                  {!fullyPaid && (
+                    <div>
+                      <label htmlFor="tip" className="block text-sm font-medium mb-2">Pourboire (facultatif)</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-3 text-gray-500">DA</span>
+                        <input
+                          id="tip"
+                          type="number"
+                          value={tip}
+                          onChange={(e) => setTip(e.target.value)}
+                          className="w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
+                          placeholder="0"
+                          min="0"
+                        />
+                      </div>
+                      {tipAmount > 0 && amount > 0 && (
+                        <p className="text-sm font-semibold text-gray-900 mt-2">La cliente paie en tout : {amount + tipAmount} DA</p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Boutons d'action */}
                   <div className="flex space-x-3">
@@ -816,6 +890,9 @@ export default function CashRegisterPage() {
                         <div className="font-semibold text-green-600">
                           {transaction.amount.toFixed(2)}DA
                         </div>
+                        {Number(transaction.tip_amount || 0) > 0 && (
+                          <div className="text-xs text-nude-700">+ {Number(transaction.tip_amount).toFixed(2)}DA pourboire</div>
+                        )}
                         <div className="text-xs text-gray-500">
                           {getPaymentMethodLabel(transaction.payment_method)}
                         </div>

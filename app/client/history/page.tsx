@@ -40,7 +40,7 @@ export default function HistoryPage() {
 
             if (appointments) {
                 // Transformer les rendez-vous en "activités"
-                const historyItems = appointments.map(apt => ({
+                const historyItems = appointments.filter(apt => !apt.client_hidden_at).map(apt => ({
                     id: apt.id,
                     type: 'appointment',
                     date: new Date(apt.appointment_date),

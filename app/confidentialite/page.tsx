@@ -36,7 +36,6 @@ export default function ConfidentialitePage() {
       <LegalSection title="2. Données collectées">
         <ul>
           <li><strong>Compte</strong> : nom, email, téléphone, mot de passe (chiffré, jamais lisible par nous), type de compte.</li>
-          <li><strong>Réservation sans compte</strong> : votre nom et votre téléphone, transmis au salon choisi.</li>
           <li><strong>Fréquentation</strong> : pages publiques vues, site d&apos;origine, pays, type d&apos;appareil et navigateur, sans cookie.</li>
           <li><strong>Rendez-vous</strong> : salon, prestation, date, heure, prix, statut, notes que vous ajoutez.</li>
           <li><strong>Avis et favoris</strong> : notes, commentaires, salons enregistrés.</li>
@@ -78,7 +77,6 @@ export default function ConfidentialitePage() {
         <ul>
           <li>Compte : tant qu&apos;il est actif. Quand vous le supprimez, votre profil, vos avis et vos favoris sont effacés immédiatement ; vos anciens rendez-vous sont anonymisés (sans nom ni téléphone) pour l&apos;historique du salon.</li>
           <li>Rendez-vous et encaissements : 3 ans après le rendez-vous, pour l&apos;historique et la comptabilité des établissements.</li>
-          <li>Réservations sans compte : pour faire effacer votre nom et votre téléphone, écrivez-nous en indiquant le numéro utilisé.</li>
           <li>Journal d&apos;audit : 12 mois.</li>
         </ul>
       </LegalSection>

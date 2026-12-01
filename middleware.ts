@@ -14,6 +14,8 @@ const allowedOrigins = [
 const publicPaths = [
   '/',
   '/login',
+  '/forgot-password',
+  '/reset-password',
   '/signup',
   '/professionals/signup',
   '/professionals/login',

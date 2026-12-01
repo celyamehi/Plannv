@@ -6,6 +6,7 @@ Disallow: /professional/
 Disallow: /client/
 Disallow: /dashboard
 Disallow: /auth/
+Disallow: /reset-password
 Disallow: /revendiquer/
 Disallow: /booking/
 

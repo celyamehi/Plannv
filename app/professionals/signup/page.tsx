@@ -24,7 +24,7 @@ export default function ProfessionalSignupPage() {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
-  const [existingUser, setExistingUser] = useState<{ id: string; email: string; fullName: string } | null>(null)
+  const [existingUser, setExistingUser] = useState<{ id: string; email: string; fullName: string; userType: string; phone: string; termsAccepted: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Vérifier si l'utilisateur est déjà connecté
@@ -53,10 +53,13 @@ export default function ProfessionalSignupPage() {
             return
           }
 
+          // Accord aux CGU : lu sur le serveur, la session gardée peut dater
+          const { data: live } = await supabase.auth.getUser()
+
           // Récupérer le profil
           const { data: profile } = await supabase
             .from('profiles')
-            .select('full_name')
+            .select('full_name, phone, user_type')
             .eq('id', session.user.id)
             .single()
 
@@ -64,7 +67,10 @@ export default function ProfessionalSignupPage() {
           setExistingUser({
             id: session.user.id,
             email: session.user.email || '',
-            fullName: profile?.full_name || ''
+            fullName: profile?.full_name || '',
+            userType: profile?.user_type || 'client',
+            phone: profile?.phone || '',
+            termsAccepted: !!live?.user?.user_metadata?.terms_accepted_at
           })
           setStep(2)
         }
@@ -146,11 +152,11 @@ export default function ProfessionalSignupPage() {
 
   const handleEstablishmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Un compte déjà connecté (inscription Google) a accepté les CGU à ce moment-là
-    if (!existingUser && !acceptedTerms) {
+    // Un compte déjà connecté a pu accepter les CGU avant (inscription Google)
+    if (!existingUser?.termsAccepted && !acceptedTerms) {
       setTermsError(true)
       setError(TERMS_REQUIRED_MESSAGE)
-      setStep(1)
+      if (!existingUser) setStep(1)
       return
     }
     const locationError = validateSalonLocation(establishmentInfo)
@@ -167,6 +173,22 @@ export default function ProfessionalSignupPage() {
       // Si l'utilisateur est déjà connecté, utiliser son ID
       if (existingUser) {
         userId = existingUser.id
+
+        if (!existingUser.termsAccepted) {
+          const { error: termsFailed } = await supabase.auth.updateUser({ data: termsAcceptanceMetadata() })
+          if (termsFailed) throw termsFailed
+        }
+        // Profil « client » créé automatiquement par la base : il devient professionnel avec son salon.
+        // Les 30 jours d'essai sont posés par la base.
+        if (existingUser.userType === 'client') {
+          const { data: upgraded, error: upgradeError } = await supabase
+            .from('profiles')
+            .update({ user_type: 'professional', phone: existingUser.phone || establishmentInfo.phone, updated_at: new Date().toISOString() })
+            .eq('id', existingUser.id)
+            .select('id')
+          if (upgradeError) throw upgradeError
+          if (!upgraded || upgraded.length === 0) throw new Error("Votre compte n'a pas pu devenir professionnel. Réessayez.")
+        }
       } else {
         // Sinon, créer le compte utilisateur
         const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -473,6 +495,7 @@ export default function ProfessionalSignupPage() {
           {existingUser && (
             <div className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
               Connecté avec <strong className="break-all">{existingUser.email}</strong>. Aucun salon n&apos;est rattaché à ce compte.{' '}
+              {existingUser.userType === 'client' && 'Il deviendra un compte professionnel à la fin de cette étape. '}
               <button
                 type="button"
                 className="text-nude-700 font-medium underline underline-offset-2"
@@ -593,6 +616,19 @@ export default function ProfessionalSignupPage() {
                     rows={4}
                   />
                 </div>
+
+                {existingUser && !existingUser.termsAccepted && (
+                  <TermsCheckbox
+                    id="accept-terms-salon"
+                    audience="pro"
+                    checked={acceptedTerms}
+                    onChange={(v) => {
+                      setAcceptedTerms(v)
+                      setTermsError(false)
+                    }}
+                    error={termsError}
+                  />
+                )}
 
                 <Button type="submit" className="w-full bg-gradient-to-r from-nude-600 to-warm-600" disabled={loading}>
                   {loading ? 'Création du compte...' : 'Créer mon compte professionnel'}

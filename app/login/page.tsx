@@ -33,7 +33,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(searchParams?.get('error') ? 'La connexion avec Google a échoué. Réessayez.' : null)
 
   // Vérifier si l'utilisateur est déjà connecté au chargement de la page
   useEffect(() => {

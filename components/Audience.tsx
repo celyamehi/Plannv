@@ -4,7 +4,7 @@
 // Les espaces privés ne sont pas mesurés et les paramètres d'adresse sont retirés, sauf l'origine (utm_*).
 import { Analytics } from '@vercel/analytics/react'
 
-const PRIVATE = /^\/(admin|professional|client|auth|setup-profile|reset-password|account-suspended|revendiquer|booking\/confirmation)(\/|$)/
+const PRIVATE = /^\/(admin|professional|client|auth|setup-profile|reset-password|nouveau-compte|account-suspended|revendiquer|booking\/confirmation)(\/|$)/
 
 export default function Audience() {
   return (

@@ -2,7 +2,7 @@
 // Les noms déjà utilisés par des pages du site ne peuvent pas servir de lien court.
 export const RESERVED_SLUGS = new Set([
   'account-suspended', 'actions', 'admin', 'api', 'auth', 'booking', 'cgu', 'client', 'confidentialite',
-  'contact', 'cookies', 'establishments', 'faq', 'forgot-password', 'login', 'reset-password', 'mentions-legales', 'nos-offres', 'professional',
+  'contact', 'cookies', 'establishments', 'faq', 'forgot-password', 'login', 'reset-password', 'mentions-legales', 'nouveau-compte', 'nos-offres', 'professional',
   'professionals', 'revendiquer', 'search', 'setup-profile', 'signup', 'salons', 'dashboard', 'favicon.ico',
   'robots.txt', 'sitemap.xml', 'manifest.webmanifest',
 ])

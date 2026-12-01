@@ -1,3 +1,4 @@
+import { isSalonBookable } from '@/lib/salon-bookable'
 import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import SiteFooter from '@/components/layout/SiteFooter'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
@@ -85,11 +86,15 @@ export default async function EstablishmentPage({ params }: PageProps) {
     .eq('establishment_id', establishment.id)
     .eq('is_active', true)
 
+  // Abonnement du salon : fiche visible, mais réservation fermée s'il n'est plus en cours
+  const bookingOpen = await isSalonBookable(supabase, establishment.id)
+
   const detailContent = (
     <EstablishmentDetailView
       establishment={establishment}
       services={services || []}
       staff={staff || []}
+      bookingOpen={bookingOpen}
     />
   )
 

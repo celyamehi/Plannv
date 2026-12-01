@@ -34,6 +34,8 @@ interface EstablishmentDetailViewProps {
   establishment: any
   services: any[]
   staff: any[]
+  /** false : abonnement du salon terminé, la fiche reste visible sans réservation */
+  bookingOpen?: boolean
 }
 
 const DAYS_FR = [
@@ -61,7 +63,8 @@ const PROMO_FILTER = '__promos__'
 export default function EstablishmentDetailView({
   establishment,
   services = [],
-  staff = []
+  staff = [],
+  bookingOpen = true,
 }: EstablishmentDetailViewProps) {
   const [activeTab, setActiveTab] = useState<'prestations' | 'informations' | 'equipe' | 'galerie' | 'avis'>('prestations')
   const [copiedLink, setCopiedLink] = useState(false)
@@ -185,7 +188,7 @@ export default function EstablishmentDetailView({
     `Bonjour, je souhaite prendre rendez-vous chez ${establishment.name}.`
   )
 
-  const canBook = !isUnclaimed && services.some((s) => bookableServiceIds.has(s.id))
+  const canBook = bookingOpen && !isUnclaimed && services.some((s) => bookableServiceIds.has(s.id))
 
   // Promotions : meilleure réduction + nombre de promos par catégorie
   const bestDiscount = useMemo(() => maxDiscount(services), [services])
@@ -298,7 +301,7 @@ export default function EstablishmentDetailView({
                   className="bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-nude-600/30 transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4" />
-                  <span>Réserver maintenant</span>
+                  <span>{canBook ? 'Réserver maintenant' : 'Voir les prestations'}</span>
                 </button>
                 )}
 
@@ -525,7 +528,7 @@ export default function EstablishmentDetailView({
                           </div>
                         </div>
 
-                        {bookableServiceIds.has(service.id) ? (
+                        {bookingOpen && bookableServiceIds.has(service.id) ? (
                           <Link
                             href={`/booking/${establishment.slug}?service=${service.id}`}
                             className="shrink-0"
@@ -536,7 +539,7 @@ export default function EstablishmentDetailView({
                           </Link>
                         ) : (
                           <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
-                            <span className="text-[11px] text-gray-500">Réservation en ligne bientôt disponible</span>
+                            <span className="text-[11px] text-gray-500">{bookingOpen ? 'Réservation en ligne bientôt disponible' : 'Réservation en ligne indisponible pour le moment'}</span>
                             {salonWhatsApp ? (
                               <a
                                 href={salonWhatsApp}
@@ -705,6 +708,7 @@ export default function EstablishmentDetailView({
                             </div>
                           </div>
 
+                          {canBook && (
                           <Link
                             href={`/booking/${establishment.slug}?staff=${member.id}`}
                             className="shrink-0"
@@ -714,6 +718,7 @@ export default function EstablishmentDetailView({
                               <ChevronRight className="w-3 h-3" />
                             </span>
                           </Link>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -823,7 +828,7 @@ export default function EstablishmentDetailView({
                 <ClaimBanner establishment={establishment} compact />
               ) : !canBook ? (
                 <p className="w-full py-4 text-sm text-center text-gray-600 bg-gray-50 rounded-2xl border border-gray-200">
-                  Réservation en ligne bientôt disponible
+                  {bookingOpen ? 'Réservation en ligne bientôt disponible' : 'Réservation en ligne indisponible pour le moment'}
                 </p>
               ) : (
               <Link

@@ -76,6 +76,14 @@ export default function ProSidebar({ children }: ProSidebarProps) {
         .eq('id', session.user.id)
         .single()
       if (!profileData) return
+      // Abonnement terminé ou suspendu : toutes les pages du salon, pas seulement le tableau de bord
+      if (profileData.user_type === 'professional') {
+        const ended = profileData.subscription_ends_at && new Date(profileData.subscription_ends_at) < new Date()
+        if (['suspended', 'expired'].includes(profileData.subscription_status) || (['trial', 'active'].includes(profileData.subscription_status) && ended)) {
+          window.location.replace('/account-suspended')
+          return
+        }
+      }
       setUser({ ...profileData, role: profileData.user_type })
 
       if (profileData.subscription_ends_at && (profileData.subscription_status === 'trial' || profileData.subscription_status === 'active')) {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
+import { saveOAuthIntent } from '@/lib/oauth-intent'
 
 interface GoogleAuthButtonProps {
   userType?: 'client' | 'professional'
@@ -32,7 +33,8 @@ export default function GoogleAuthButton({
         redirectedFrom ? `&redirectedFrom=${encodeURIComponent(redirectedFrom)}` : ''
       }${beforeStart ? '&terms=1' : ''}`
 
-      console.log('🌐 Google OAuth Redirect URL:', redirectUrl)
+      // « beforeStart » n'existe que sur les pages d'inscription
+      saveOAuthIntent({ type: userType, mode: beforeStart ? 'signup' : 'login', terms: !!beforeStart, redirectedFrom })
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',

@@ -15,6 +15,12 @@ const ROWS: { name: string; purpose: string; duration: string; who: string }[] =
     who: 'Kalendo (Supabase)',
   },
   {
+    name: 'kalendo_oauth',
+    purpose: 'Retrouver votre choix (cliente ou salon) au retour de la connexion Google',
+    duration: '10 minutes',
+    who: 'Kalendo',
+  },
+  {
     name: 'pendingBooking (stockage local)',
     purpose: 'Retrouver la réservation en cours si vous devez vous connecter au milieu',
     duration: 'Effacé dès la réservation terminée',

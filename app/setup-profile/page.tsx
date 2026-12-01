@@ -36,6 +36,14 @@ export default function SetupProfilePage() {
         return
       }
 
+      // Compte supprimé entre-temps : fermer la session restée ouverte
+      const { data: live, error: liveError } = await supabase.auth.getUser()
+      if (!live?.user && liveError && (liveError.status === 401 || liveError.status === 403)) {
+        await supabase.auth.signOut({ scope: 'local' })
+        window.location.href = '/login'
+        return
+      }
+
       // Vérifier si le profil existe déjà
       const { data: profile } = await supabase
         .from('profiles')

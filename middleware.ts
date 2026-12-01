@@ -15,6 +15,7 @@ const publicPaths = [
   '/',
   '/login',
   '/forgot-password',
+  '/nouveau-compte',
   '/reset-password',
   '/signup',
   '/professionals/signup',

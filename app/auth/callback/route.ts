@@ -4,130 +4,79 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { sendWelcomeEmail } from '@/lib/email/welcome'
+import { safeRedirect } from '@/lib/home-path'
+import { OAUTH_COOKIE, isBrandNew, oauthDestination, parseOAuthIntent, type OAuthIntent } from '@/lib/oauth-intent'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const timestamp = new Date().toISOString()
-  const requestUrl = new URL(request.url)
-  const code = requestUrl.searchParams.get('code')
-  const typeParam = requestUrl.searchParams.get('type') || ''
-  const redirectedFrom = requestUrl.searchParams.get('redirectedFrom') || ''
-  const termsAccepted = requestUrl.searchParams.get('terms') === '1'
-  
-  console.log(`\n🔗 [${timestamp}] AUTH CALLBACK - Début du callback OAuth`)
-  console.log(`📍 URL complète: ${request.url}`)
-  console.log(`🔑 Code présent: ${code ? 'OUI' : 'NON'}`)
-  console.log(`👤 Type demandé: ${typeParam || 'non spécifié'}`)
+  const params = new URL(request.url).searchParams
+  const code = params.get('code')
 
   if (code) {
     const supabase = createRouteHandlerClient({ cookies })
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (error) {
-      console.error(`❌ AUTH CALLBACK - Erreur lors de l'échange de code:`, error)
-      return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message)}`, request.url))
+      console.error('Retour Google - échange du code :', error.message)
+      return NextResponse.redirect(new URL('/login?error=google', request.url))
     }
 
     if (data?.user) {
       const user = data.user
       const meta = user.user_metadata || {}
 
-      // Inscription Google : enregistrer l'acceptation des CGU (une seule fois)
-      if (termsAccepted && !meta.terms_accepted_at) {
-        const { error: termsError } = await supabase.auth.updateUser({ data: termsAcceptanceMetadata() })
-        if (termsError) console.error('AUTH CALLBACK - acceptation CGU non enregistrée:', termsError.message)
+      // Intention : le cookie d'abord, sinon les paramètres de l'adresse
+      const intent: OAuthIntent = parseOAuthIntent(request.cookies.get(OAUTH_COOKIE)?.value) || {
+        type: params.get('type') === 'professional' ? 'professional' : 'client',
+        mode: params.get('terms') === '1' ? 'signup' : 'login',
+        terms: params.get('terms') === '1',
+        redirectedFrom: params.get('redirectedFrom') || '',
       }
 
-      console.log(`👤 AUTH CALLBACK - Utilisateur connecté:`, {
-        id: user.id,
-        email: user.email,
-        metaName: meta.full_name || meta.name
-      })
+      // Inscription Google : enregistrer l'acceptation des CGU (une seule fois)
+      const acceptsNow = intent.mode === 'signup' && intent.terms
+      if (acceptsNow && !meta.terms_accepted_at) {
+        const { error: termsError } = await supabase.auth.updateUser({ data: termsAcceptanceMetadata() })
+        if (termsError) console.error('Retour Google - acceptation CGU non enregistrée :', termsError.message)
+      }
 
-      // 1. Vérifier si le profil existe déjà
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle()
+      const { data: profile } = await supabase.from('profiles').select('user_type, full_name').eq('id', user.id).maybeSingle()
+      const brandNew = isBrandNew(user.created_at)
+      const fullName = meta.full_name || meta.name || user.email?.split('@')[0] || 'Utilisateur'
+      let userType: string = profile?.user_type || 'client'
 
-      let finalUserType = profile?.user_type
-
-      // Si le profil n'existe pas encore, on le crée automatiquement avec les données Google
       if (!profile) {
-        console.log(`🆕 AUTH CALLBACK - Création automatique du profil Google...`)
-        finalUserType = typeParam === 'professional' ? 'professional' : 'client'
-        const fullName = meta.full_name || meta.name || user.email?.split('@')[0] || 'Utilisateur'
-        const phone = meta.phone || ''
-
-        const trialEndsAt = new Date()
-        trialEndsAt.setDate(trialEndsAt.getDate() + 30)
-
-        const newProfile: any = {
-          id: user.id,
-          email: user.email,
-          full_name: fullName,
-          phone: phone,
-          user_type: finalUserType,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }
-
-        if (finalUserType === 'professional') {
-          newProfile.subscription_status = 'trial'
-          newProfile.trial_ends_at = trialEndsAt.toISOString()
-          newProfile.subscription_ends_at = trialEndsAt.toISOString()
-        }
-
         const { error: insertError } = await supabase
           .from('profiles')
-          .insert(newProfile)
-
-        if (insertError) {
-          console.warn('⚠️ Erreur création profil OAuth:', insertError)
-        } else {
-          console.log(`✅ Profil créé avec succès (type: ${finalUserType})`)
-          // Envoi de l'e-mail de bienvenue
-          if (user.email) {
-            sendWelcomeEmail({
-              to: user.email,
-              fullName: fullName,
-              userType: finalUserType as 'client' | 'professional'
-            }).catch(e => console.warn('⚠️ Erreur envoi mail bienvenue:', e))
-          }
-        }
+          .insert({ id: user.id, email: user.email, full_name: fullName, phone: meta.phone || '', user_type: 'client' })
+        if (insertError) console.error('Retour Google - profil non créé :', insertError.message)
+        userType = 'client'
       }
 
-      // 2. Redirection selon le type
-      if (finalUserType === 'professional' || finalUserType === 'admin') {
-        if (finalUserType === 'admin') return NextResponse.redirect(new URL('/admin', request.url))
-        // Vérifier si l'établissement existe
-        const { data: establishment, error: establishmentError } = await supabase
-          .from('establishments')
-          .select('id')
-          .eq('owner_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle()
-
-        if (!establishment && !establishmentError) {
-          console.log(`🏢 Établissement non trouvé, redirection vers /professionals/signup`)
-          return NextResponse.redirect(new URL('/professionals/signup', request.url))
-        }
-
-        console.log(`🚀 Redirection pro vers /professional/pro-dashboard`)
-        return NextResponse.redirect(new URL('/professional/pro-dashboard', request.url))
+      let hasSalon = false
+      if (userType === 'professional') {
+        const { data: salons, error: salonError } = await supabase.from('establishments').select('id').eq('owner_id', user.id).limit(1)
+        // Une erreur de lecture ne veut pas dire « pas de salon »
+        hasSalon = !!salonError || (salons || []).length > 0
       }
 
-      // Pour les clients : si une page de destination était prévue (ex: réservation)
-      if (redirectedFrom && redirectedFrom.startsWith('/')) {
-        console.log(`🎯 Redirection client vers page demandée: ${redirectedFrom}`)
-        return NextResponse.redirect(new URL(redirectedFrom, request.url))
+      const destination = oauthDestination({
+        userType,
+        hasSalon,
+        brandNew,
+        termsAccepted: acceptsNow || !!meta.terms_accepted_at,
+        intent,
+        redirect: safeRedirect(intent.redirectedFrom),
+      })
+
+      // Bienvenue aux nouvelles clientes (les salons la reçoivent à la fin de leur inscription)
+      if (brandNew && acceptsNow && intent.type === 'client' && user.email) {
+        sendWelcomeEmail({ to: user.email, fullName, userType: 'client' }).catch((e) => console.warn('Email de bienvenue :', e?.message))
       }
 
-      console.log(`🎯 Redirection client vers /client/dashboard`)
-      return NextResponse.redirect(new URL('/client/dashboard', request.url))
+      cookies().set(OAUTH_COOKIE, '', { path: '/', expires: new Date(0) })
+      return NextResponse.redirect(new URL(destination, request.url))
     }
   }
 

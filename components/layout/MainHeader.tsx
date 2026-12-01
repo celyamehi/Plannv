@@ -1,9 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Menu, X } from "lucide-react"
+import { supabase } from "@/lib/supabase/client"
+import { homePath } from "@/lib/home-path"
 
 interface MainHeaderProps {
   transparent?: boolean
@@ -11,6 +13,25 @@ interface MainHeaderProps {
 
 export default function MainHeader({ transparent = false }: MainHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  // Espace du compte connecté (null = personne n'est connecté)
+  const [home, setHome] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const load = async (userId?: string) => {
+      const path = userId ? (await homePath(supabase, userId)) || '/login' : null
+      if (active) setHome(path)
+    }
+    supabase.auth.getSession().then(({ data: { session } }) => load(session?.user.id))
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Différé : Supabase déconseille d'appeler la base dans ce rappel
+      setTimeout(() => load(session?.user.id), 0)
+    })
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 ${transparent ? 'bg-transparent' : 'bg-white/90 backdrop-blur-xl border-b border-nude-200'}`}>
@@ -59,10 +80,10 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
 
           {/* Connexion - caché sur mobile */}
           <Link
-            href="/login"
+            href={home || '/login'}
             className="hidden sm:inline-flex text-gray-600 hover:text-nude-600 font-medium transition-colors"
           >
-            Connexion
+            {home === '/professionals/signup' ? 'Terminer mon inscription' : home ? 'Mon espace' : 'Connexion'}
           </Link>
           
           {/* Ajouter mon salon - caché sur mobile, visible sur tablette+ */}
@@ -114,11 +135,11 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
             
             {/* Actions mobile */}
             <Link
-              href="/login"
+              href={home || '/login'}
               onClick={() => setIsMenuOpen(false)}
               className="block text-gray-600 hover:text-nude-600 font-medium transition-colors py-2"
             >
-              Connexion
+              {home === '/professionals/signup' ? 'Terminer mon inscription' : home ? 'Mon espace' : 'Connexion'}
             </Link>
             <Link
               href="/professionals/signup"

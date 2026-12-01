@@ -11,7 +11,7 @@ export default function CGUPage() {
   return (
     <LegalLayout
       title="Conditions générales d'utilisation"
-      updatedAt="27 novembre 2026"
+      updatedAt="1er décembre 2026"
       current="/cgu"
       intro={
         <p>
@@ -41,7 +41,7 @@ export default function CGUPage() {
       <LegalSection title="3. Réservations (clientes)">
         <ul>
           <li>La réservation est gratuite. Le paiement se fait directement au salon, sur place.</li>
-          <li>Une demande de rendez-vous peut être acceptée ou refusée par l&apos;établissement ; elle n&apos;est définitive qu&apos;une fois confirmée.</li>
+          <li>Une réservation en ligne est enregistrée immédiatement. Le salon peut appeler la veille pour confirmer votre présence. En cas d&apos;empêchement, l&apos;établissement peut l&apos;annuler en prévenant la cliente.</li>
           <li>Les prix et promotions affichés sont fixés par l&apos;établissement, qui reste responsable de leur exactitude.</li>
           <li>Merci d&apos;annuler au moins 24 heures à l&apos;avance. Un établissement peut refuser de futures réservations en cas d&apos;absences répétées sans prévenir.</li>
           <li>Après un rendez-vous, vous pouvez laisser un avis sincère. Les avis injurieux, faux ou sans rapport avec la prestation peuvent être supprimés.</li>
@@ -52,7 +52,7 @@ export default function CGUPage() {
         <ul>
           <li>L&apos;établissement garantit être autorisé à exercer son activité (registre de commerce, agréments) et, pour la médecine esthétique, que les actes sont réalisés par des professionnels de santé habilités.</li>
           <li>Il s&apos;engage à publier des informations exactes : prestations, prix, horaires, adresse, photos dont il détient les droits.</li>
-          <li>Il traite les demandes de réservation dans un délai raisonnable et honore les rendez-vous confirmés.</li>
+          <li>Les réservations en ligne sont enregistrées automatiquement : il tient ses horaires à jour et honore les rendez-vous pris.</li>
           <li>Il utilise les données des clientes (nom, téléphone) uniquement pour gérer leurs rendez-vous, et non pour de la prospection sans leur accord.</li>
           <li>
             Abonnement : 30 jours d&apos;essai gratuit, puis abonnement payant selon les tarifs affichés sur la page{' '}

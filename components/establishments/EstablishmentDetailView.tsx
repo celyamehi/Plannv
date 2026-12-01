@@ -1,5 +1,6 @@
 'use client'
 
+import { displayAddress } from '@/lib/city'
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import {
@@ -250,7 +251,7 @@ export default function EstablishmentDetailView({
                 <div className="flex items-center">
                   <MapPin className="w-4 h-4 text-nude-300 mr-1.5 shrink-0" />
                   <span className="font-medium truncate max-w-xs sm:max-w-md">
-                    {establishment.address ? `${establishment.address}, ${establishment.city}` : establishment.city}
+                    {displayAddress(establishment) || 'Algérie'}
                   </span>
                 </div>
 

@@ -83,6 +83,8 @@ export default function EstablishmentPage() {
         .from('establishments')
         .select('*')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle()
 
       if (establishmentError) {
@@ -330,7 +332,7 @@ export default function EstablishmentPage() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Confirmés</span>
+                  <span className="text-sm font-medium">Réservés et confirmés</span>
                   <span className="text-sm font-bold text-green-600">{stats.appointmentsByStatus.confirmed}</span>
                 </div>
                 <div className="flex justify-between items-center">

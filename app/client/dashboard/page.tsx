@@ -1,5 +1,6 @@
 'use client'
 
+import { clientStepLabel } from '@/lib/appointment-step'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -69,7 +70,7 @@ export default function DashboardPage() {
       // Si l'utilisateur est un professionnel, rediriger vers le dashboard pro
       if (profileData.user_type === 'professional' || profileData.user_type === 'admin') {
         console.log('🔄 DASHBOARD - Utilisateur professionnel, redirection vers dashboard pro')
-        router.push('/professional/pro-dashboard')
+        router.replace(profileData.user_type === 'admin' ? '/admin' : '/professional/pro-dashboard')
         return
       }
 
@@ -235,7 +236,7 @@ export default function DashboardPage() {
                         ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800'
                         }`}>
-                        {appointment.status === 'confirmed' ? 'Confirmé' : 'En attente'}
+                        {clientStepLabel(appointment)}
                       </span>
                     </div>
                   </Link>

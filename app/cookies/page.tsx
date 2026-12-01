@@ -21,7 +21,7 @@ const ROWS: { name: string; purpose: string; duration: string; who: string }[] =
     who: 'Kalendo',
   },
   {
-    name: 'kalendo-cookie-notice (stockage local)',
+    name: 'kalendo-cookie-notice-2 (stockage local)',
     purpose: "Ne plus afficher le bandeau d'information une fois lu",
     duration: '12 mois',
     who: 'Kalendo',
@@ -32,12 +32,12 @@ export default function CookiesPage() {
   return (
     <LegalLayout
       title="Cookies"
-      updatedAt="27 novembre 2026"
+      updatedAt="1er décembre 2026"
       current="/cookies"
       intro={
         <p>
           Kalendo utilise uniquement les cookies et stockages indispensables au fonctionnement du site. Nous
-          n&apos;utilisons <strong>aucun cookie publicitaire</strong> et <strong>aucun outil de mesure d&apos;audience</strong>.
+          n&apos;utilisons <strong>aucun cookie publicitaire</strong> et notre mesure de fréquentation fonctionne <strong>sans cookie</strong>.
         </p>
       }
     >
@@ -70,6 +70,7 @@ export default function CookiesPage() {
       <LegalSection title="2. Services tiers chargés par certaines pages">
         <ul>
           <li><strong>Carte et recherche d&apos;adresse</strong> (OpenFreeMap, Photon / OpenStreetMap) : votre navigateur charge les images de la carte et les suggestions d&apos;adresse depuis leurs serveurs, ce qui leur transmet votre adresse IP. Ils ne déposent pas de cookie de suivi.</li>
+          <li><strong>Mesure de fréquentation</strong> (Vercel Web Analytics) : pages publiques vues, site d&apos;origine, pays, type d&apos;appareil et navigateur. Sans cookie, sans nom ni numéro, et pas dans les espaces privés.</li>
           <li><strong>Connexion avec Google</strong> : uniquement si vous choisissez ce bouton ; Google applique alors ses propres règles.</li>
           <li><strong>Liens WhatsApp et Google Maps</strong> : ils ouvrent l&apos;application ou le site concerné uniquement quand vous cliquez.</li>
         </ul>

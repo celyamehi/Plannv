@@ -63,7 +63,7 @@ export default function NosOffresView() {
     },
     {
       q: "Quels sont les moyens de paiement acceptés en Algérie ?",
-      a: "Nous proposons des modes de paiement 100% adaptés aux professionnels en Algérie : BaridiMob (virement instantané RIP), versement CCP, virement bancaire, ou carte CIB / Edahabia."
+      a: "Nous proposons des modes de paiement 100% adaptés aux professionnels en Algérie : BaridiMob (virement instantané RIP), versement CCP ou virement bancaire."
     },
     {
       q: "Puis-je résilier mon abonnement à tout moment ?",
@@ -270,14 +270,14 @@ export default function NosOffresView() {
               {
                 icon: Sparkles,
                 title: "Visibilité ciblée par Wilaya",
-                desc: "Soyez trouvé par des centaines de clientes cherchant un salon dans votre ville (Alger, Oran, Constantine, etc.).",
+                desc: "Soyez trouvé par les clientes qui cherchent un salon dans votre ville (Béjaïa, Sétif, Alger, Oran, etc.).",
                 badge: "Croissance"
               },
               {
                 icon: ShieldCheck,
                 title: "Réduction des No-Shows",
-                desc: "Rappels automatiques et liste d'appels de confirmation pour réduire jusqu'à 90% les absences imprévues.",
-                badge: "Zéro perte"
+                desc: "Rappels WhatsApp en un clic et liste d'appels de confirmation pour limiter les absences imprévues.",
+                badge: "Moins d'absences"
               },
               {
                 icon: Users,
@@ -442,7 +442,7 @@ export default function NosOffresView() {
                   "Page vitrine de votre salon avec photos & soins",
                   "Gestion d'équipe et des collaborateurs",
                   "Fichier clientes et historique des visites",
-                  "Notifications et rappels automatiques",
+                  "Alertes email et rappels WhatsApp en un clic",
                   "Tableau de bord et suivi d'activité",
                   "Support client prioritaire 7j/7 en Algérie",
                   "Mises à jour et nouvelles fonctionnalités incluses"

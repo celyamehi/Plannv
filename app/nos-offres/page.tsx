@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { DEFAULT_SHARE_IMAGE } from '@/lib/share-image'
 import NosOffresView from '@/components/nos-offres/NosOffresView'
 
 export const metadata: Metadata = {
@@ -7,10 +8,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Kalendo Pro — Tarifs et Offres pour Salons de Beauté en Algérie',
     description: '30 jours d\'essai gratuit sans engagement puis 1 500 DA / mois. Gérez vos réservations et attirez de nouveaux clients.',
-    url: 'https://kalendo.space/nos-offres',
+    url: 'https://www.kalendo.space/nos-offres',
     siteName: 'Kalendo',
     locale: 'fr_DZ',
     type: 'website',
+    images: [DEFAULT_SHARE_IMAGE],
   },
 }
 

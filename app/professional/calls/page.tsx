@@ -75,6 +75,8 @@ export default function ProCallsPage() {
         .from('establishments')
         .select('id')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (!establishment) return

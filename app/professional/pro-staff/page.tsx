@@ -1,5 +1,6 @@
 'use client'
 
+import { STAFF_COLUMNS } from '@/lib/staff-columns'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase/client'
 import { Plus, Edit, Trash2, Mail, Phone, Check } from 'lucide-react'
@@ -54,6 +55,8 @@ export default function StaffPage() {
         .from('establishments')
         .select('id')
         .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
 
       if (establishment) {
@@ -72,15 +75,23 @@ export default function StaffPage() {
         // Récupérer le personnel
         const { data: staffData, error } = await supabase
           .from('staff_members')
-          .select('*')
+          .select(STAFF_COLUMNS)
           .eq('establishment_id', establishment.id)
           .order('first_name', { ascending: true })
 
         if (error) throw error
+
+        const { data: contacts, error: contactsError } = await supabase.rpc('staff_contacts', { p_establishment: establishment.id })
+        if (contactsError) throw contactsError
+        const contactById = new Map(
+          ((contacts || []) as { id: string; email: string | null; phone: string | null }[]).map((c) => [c.id, c])
+        )
         
         // S'assurer que specialties est un tableau
         const parsedStaff = (staffData || []).map(member => ({
           ...member,
+          email: contactById.get(member.id)?.email || '',
+          phone: contactById.get(member.id)?.phone || '',
           specialties: Array.isArray(member.specialties) 
             ? member.specialties 
             : []

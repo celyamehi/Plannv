@@ -1,4 +1,5 @@
 'use client'
+import { displayAddress as formatAddress } from '@/lib/city'
 import SiteFooter from '@/components/layout/SiteFooter'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -300,7 +301,7 @@ export default function SearchPage() {
           lat: Number(e.latitude),
           lng: Number(e.longitude),
           title: e.name,
-          subtitle: e.address ? `${e.address}, ${e.city}` : e.city,
+          subtitle: formatAddress(e),
           href: `/establishments/${e.slug}`,
         })),
     [results]
@@ -522,7 +523,7 @@ export default function SearchPage() {
 
             const categoryLabel = CATEGORY_LABELS[establishment.category?.toLowerCase()] || establishment.category || 'Esthétique'
             const rating = getDisplayRating(establishment.average_rating, establishment.total_reviews)
-            const displayAddress = establishment.address ? `${establishment.address}, ${establishment.city}` : establishment.city
+            const displayAddress = formatAddress(establishment)
 
             return (
               <Link

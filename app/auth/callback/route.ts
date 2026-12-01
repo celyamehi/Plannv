@@ -101,14 +101,17 @@ export async function GET(request: NextRequest) {
 
       // 2. Redirection selon le type
       if (finalUserType === 'professional' || finalUserType === 'admin') {
+        if (finalUserType === 'admin') return NextResponse.redirect(new URL('/admin', request.url))
         // Vérifier si l'établissement existe
-        const { data: establishment } = await supabase
+        const { data: establishment, error: establishmentError } = await supabase
           .from('establishments')
           .select('id')
           .eq('owner_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
           .maybeSingle()
 
-        if (!establishment) {
+        if (!establishment && !establishmentError) {
           console.log(`🏢 Établissement non trouvé, redirection vers /professionals/signup`)
           return NextResponse.redirect(new URL('/professionals/signup', request.url))
         }

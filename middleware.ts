@@ -29,6 +29,7 @@ const publicPaths = [
   '/client/search',
   '/client/booking',
   '/_next',
+  '/_vercel',
   '/favicon.ico',
   '/assets',
   '/mentions-legales',

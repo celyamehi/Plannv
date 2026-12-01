@@ -94,9 +94,9 @@ export default function ConfirmationPage({ params }: PageProps) {
           <div className="w-20 h-20 bg-gradient-to-r from-nude-600 to-warm-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="w-12 h-12 text-white" />
           </div>
-          <h1 className="text-3xl font-bold mb-2">Réservation confirmée !</h1>
+          <h1 className="text-3xl font-bold mb-2">Réservation effectuée avec succès !</h1>
           <p className="text-gray-600">
-            Votre rendez-vous a été enregistré avec succès
+            Votre rendez-vous est enregistré
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export default function ConfirmationPage({ params }: PageProps) {
                 <MapPin className="w-5 h-5 mt-0.5" />
                 <div>
                   <p>{appointment.establishment.address}</p>
-                  <p>{appointment.establishment.city}</p>
+                  {appointment.establishment.city && <p>{appointment.establishment.city}</p>}
                 </div>
               </div>
             </div>
@@ -168,7 +168,7 @@ export default function ConfirmationPage({ params }: PageProps) {
                 <div className="flex justify-between items-center">
                   <span className="font-medium">Total</span>
                   <span className="text-2xl font-bold text-nude-600">
-                    {appointment.service.price}DA
+                    {Math.round(Number(appointment.total_price ?? appointment.service.price))} DA
                   </span>
                 </div>
               </div>
@@ -179,10 +179,10 @@ export default function ConfirmationPage({ params }: PageProps) {
         {/* Info Card */}
         <Card className="mb-6 bg-blue-50 border-blue-200">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-2">📞 Confirmation requise</h3>
+            <h3 className="font-semibold mb-2">Avant le rendez-vous</h3>
             <p className="text-sm text-gray-700">
-              Vous recevrez un appel la veille du rendez-vous pour confirmer votre présence.
-              Si nous ne parvenons pas à vous joindre, le rendez-vous sera automatiquement annulé.
+              Le salon vous appelle la veille pour confirmer votre présence. Si vous ne pouvez pas venir,
+              annulez depuis votre espace ou prévenez le salon.
             </p>
           </CardContent>
         </Card>

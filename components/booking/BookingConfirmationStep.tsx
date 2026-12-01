@@ -4,12 +4,13 @@ import { notifyNewBooking } from '@/lib/notify'
 import { bookingErrorMessage } from '@/lib/booking-errors'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 
+import { displayAddress } from '@/lib/city'
 import { normalizePhone } from '@/lib/phone'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { MapPin, Star, Clock, Calendar, Euro, User, Eye, EyeOff, Plus } from 'lucide-react'
+import { MapPin, Star, Clock, Calendar, Euro, User, Eye, EyeOff, Plus, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase/client'
@@ -58,7 +59,10 @@ export default function BookingConfirmationStep({
   onRemovePrestation,
   onSuccess
 }: BookingConfirmationStepProps) {
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
+  const [authMode, setAuthMode] = useState<'guest' | 'login' | 'signup'>('guest')
+  const [guestSent, setGuestSent] = useState(false)
+  const [website, setWebsite] = useState('') // champ piège anti-robots
+  const submittingGuest = useRef(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
@@ -107,7 +111,7 @@ export default function BookingConfirmationStep({
         end_time: formattedEndTime,
         client_notes: notes,
         total_price: prestation.service.price || 0,
-        status: 'pending'
+        status: 'confirmed'
       }
 
       const { data, error } = await supabase
@@ -126,6 +130,53 @@ export default function BookingConfirmationStep({
     // Retourner le premier rendez-vous créé (pour la redirection)
     notifyNewBooking(createdAppointments.map((c: any) => c?.id))
     return createdAppointments[0]
+  }
+
+  const handleGuest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (submittingGuest.current) return
+    setError(null)
+    if (!normalizePhone(phone)) {
+      setError('Indiquez un numéro de téléphone valide (ex : 0551 23 45 67).')
+      return
+    }
+    if (!acceptCGU) {
+      setError(TERMS_REQUIRED_MESSAGE)
+      return
+    }
+
+    submittingGuest.current = true
+    setLoading(true)
+    try {
+      const res = await fetch('/api/booking/guest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: establishment.id,
+          items: prestations.map((p) => ({ serviceId: p.service.id, staffId: p.staff.id })),
+          date: format(selectedDate, 'yyyy-MM-dd'),
+          time: selectedTime,
+          name: fullName,
+          phone,
+          notes,
+          acceptTerms: acceptCGU,
+          website,
+        }),
+      })
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(result.error || 'Réservation impossible pour le moment. Réessayez plus tard.')
+        return
+      }
+      notifyNewBooking(result.ids || [])
+      setGuestSent(true)
+      window.scrollTo({ top: 0 })
+    } catch {
+      setError('Connexion interrompue. Avant de réessayer, vérifiez auprès du salon si votre réservation est enregistrée.')
+    } finally {
+      submittingGuest.current = false
+      setLoading(false)
+    }
   }
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -231,6 +282,29 @@ export default function BookingConfirmationStep({
     }
   }
 
+  if (guestSent) {
+    return (
+      <div className="max-w-2xl mx-auto bg-white rounded-xl border border-gray-200 p-6 text-center" role="status">
+        <div className="w-16 h-16 bg-nude-700 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-9 h-9 text-white" />
+        </div>
+        <h2 className="text-2xl font-bold mb-2">Réservation effectuée avec succès !</h2>
+        <p className="text-gray-600 mb-6">
+          {establishment.name} vous attend. Le salon vous appelle la veille pour confirmer votre présence : gardez votre téléphone joignable.
+        </p>
+        <div className="text-left bg-gray-50 rounded-lg p-4 space-y-1">
+          <p className="font-medium">{prestations.map((p) => p.service.name).join(', ')}</p>
+          <p className="text-gray-700"><span className="capitalize">{formattedDate}</span> à {selectedTime}</p>
+          <p className="text-gray-700">{totalPrice} DA, à payer sur place</p>
+        </div>
+        <p className="text-sm text-gray-500 mt-4">Faites une capture d&apos;écran pour garder ces informations. Pour annuler, contactez le salon.</p>
+        <Link href="/search" className="inline-block mt-6 text-nude-700 font-medium underline underline-offset-2">
+          Voir d&apos;autres salons
+        </Link>
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-2xl mx-auto">
       {/* En-tête établissement */}
@@ -238,7 +312,7 @@ export default function BookingConfirmationStep({
         <h2 className="text-2xl font-bold">{establishment.name}</h2>
         <div className="flex items-center gap-2 text-gray-600 text-sm mt-1">
           <MapPin className="w-4 h-4" />
-          <span>{establishment.address}, {establishment.city}</span>
+          <span>{displayAddress(establishment)}</span>
           {(establishment.average_rating ?? 0) > 0 && (establishment.total_reviews ?? 0) > 0 && (
             <>
               <span className="mx-2">•</span>
@@ -329,7 +403,7 @@ export default function BookingConfirmationStep({
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <span className="w-6 h-6 bg-nude-600 text-white rounded-full flex items-center justify-center text-sm">3</span>
-          Identification
+          Vos coordonnées
         </h3>
 
         {error && (
@@ -338,7 +412,44 @@ export default function BookingConfirmationStep({
           </div>
         )}
 
-        {authMode === 'login' ? (
+        {authMode === 'guest' ? (
+          /* Réservation sans compte */
+          <form onSubmit={handleGuest} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="guest-name" className="block text-sm font-medium mb-1">Nom *</label>
+                <Input id="guest-name" autoComplete="name" maxLength={80} placeholder="Votre nom" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              </div>
+              <div>
+                <label htmlFor="guest-phone" className="block text-sm font-medium mb-1">Téléphone *</label>
+                <Input id="guest-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0551 23 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">Le salon utilise ce numéro pour vous envoyer un rappel WhatsApp ou vous joindre.</p>
+            <div className="hidden" aria-hidden="true">
+              <label htmlFor="guest-website">Ne pas remplir</label>
+              <input id="guest-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
+
+            <TermsCheckbox id="cgu-guest" checked={acceptCGU} onChange={setAcceptCGU} />
+
+            <Button type="submit" className="w-full bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700" disabled={loading}>
+              {loading ? 'Envoi...' : 'Confirmer ma réservation'}
+            </Button>
+
+            <p className="text-sm text-center text-gray-600">
+              Vous avez un compte ?{' '}
+              <button type="button" className="text-nude-700 font-medium underline underline-offset-2" onClick={() => { setError(null); setAuthMode('login') }}>
+                Se connecter
+              </button>{' '}
+              ou{' '}
+              <button type="button" className="text-nude-700 font-medium underline underline-offset-2" onClick={() => { setError(null); setAuthMode('signup') }}>
+                en créer un
+              </button>{' '}
+              pour suivre vos rendez-vous.
+            </p>
+          </form>
+        ) : authMode === 'login' ? (
           /* Formulaire de connexion */
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -502,6 +613,12 @@ export default function BookingConfirmationStep({
               Se connecter
             </Button>
           </form>
+        )}
+
+        {authMode !== 'guest' && (
+          <button type="button" className="mt-4 w-full text-sm text-nude-700 underline underline-offset-2" onClick={() => { setError(null); setAuthMode('guest') }}>
+            Réserver sans compte
+          </button>
         )}
       </div>
     </div>

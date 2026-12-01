@@ -47,7 +47,12 @@ export default function ClientsPage() {
   const load = async () => {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return router.push('/professionals/login')
-    const { data: est } = await supabase.from('establishments').select('id, name').eq('owner_id', session.user.id).limit(1).maybeSingle()
+    const { data: est, error: salonError } = await supabase.from('establishments').select('id, name').eq('owner_id', session.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (salonError) {
+      setError('Vos clientes n\'ont pas pu être chargées. Rechargez la page.')
+      setLoading(false)
+      return
+    }
     if (!est) return router.push('/professionals/signup')
     setSalon(est)
 

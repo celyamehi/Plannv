@@ -34,12 +34,18 @@ export default function ProfessionalSignupPage() {
         
         if (session) {
           // Vérifier si l'utilisateur a déjà un établissement
-          const { data: establishment } = await supabase
+          const { data: establishment, error: salonError } = await supabase
             .from('establishments')
             .select('id')
             .eq('owner_id', session.user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
             .maybeSingle()
 
+          if (salonError) {
+            setError('Impossible de vérifier votre salon. Rechargez la page avant de continuer.')
+            return
+          }
           if (establishment) {
             // A déjà un établissement, rediriger vers le dashboard
             router.push('/professional/pro-dashboard')
@@ -465,6 +471,21 @@ export default function ProfessionalSignupPage() {
         <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
 
+          {existingUser && (
+            <div className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
+              Connecté avec <strong className="break-all">{existingUser.email}</strong>. Aucun salon n&apos;est rattaché à ce compte.{' '}
+              <button
+                type="button"
+                className="text-nude-700 font-medium underline underline-offset-2"
+                onClick={async () => {
+                  await supabase.auth.signOut()
+                  window.location.href = '/login?type=professional'
+                }}
+              >
+                Changer de compte
+              </button>
+            </div>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">

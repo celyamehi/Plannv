@@ -134,6 +134,10 @@ export default function CashRegisterPage() {
         .single()
 
       if (error) throw error
+      if (data.client_id && !data.guest_name) {
+        const { data: client } = await supabase.from('profiles').select('full_name').eq('id', data.client_id).maybeSingle()
+        data.guest_name = client?.full_name
+      }
       setAppointment(data)
       
       // Calculer le montant restant à payer
@@ -220,6 +224,19 @@ export default function CashRegisterPage() {
     }
   }
 
+  // Nom des clientes qui ont un compte
+  const withClientNames = async (rows: any[]) => {
+    const ids = Array.from(new Set(rows.map((t) => t.appointments?.client_id).filter(Boolean)))
+    if (ids.length === 0) return rows
+    const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids)
+    const names = new Map((data || []).map((p) => [p.id, p.full_name]))
+    return rows.map((t) =>
+      t.appointments && !t.appointments.guest_name
+        ? { ...t, appointments: { ...t.appointments, guest_name: names.get(t.appointments.client_id) } }
+        : t
+    )
+  }
+
   const loadTodayTransactions = async (estId: string) => {
     try {
       const today = new Date().toISOString().split('T')[0]
@@ -230,6 +247,7 @@ export default function CashRegisterPage() {
           *,
           appointments (
             guest_name,
+            client_id,
             services (name),
             staff_members (first_name, last_name)
           )
@@ -239,8 +257,9 @@ export default function CashRegisterPage() {
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      setTodayTransactions(data || [])
-      setFilteredTransactions(data || [])
+      const rows = await withClientNames(data || [])
+      setTodayTransactions(rows)
+      setFilteredTransactions(rows)
     } catch (error) {
       console.error('Erreur chargement transactions:', error)
     }
@@ -256,6 +275,7 @@ export default function CashRegisterPage() {
           *,
           appointments (
             guest_name,
+            client_id,
             services (name),
             staff_members (first_name, last_name)
           )
@@ -282,7 +302,7 @@ export default function CashRegisterPage() {
 
       if (error) throw error
       
-      let transactions = data || []
+      let transactions = await withClientNames(data || [])
       
       // Appliquer le filtre de collaborateur si différent de 'all'
       if (selectedStaffId !== 'all') {
@@ -611,7 +631,7 @@ export default function CashRegisterPage() {
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
                         <User className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm">{appointment.guest_name || 'Client'}</span>
+                        <span className="text-sm">{appointment.guest_name || 'Cliente'}</span>
                       </div>
                       <div className="flex items-center space-x-2">
                         <Scissors className="w-4 h-4 text-gray-400" />
@@ -772,7 +792,7 @@ export default function CashRegisterPage() {
                         <div className="flex items-center space-x-2 mb-1">
                           {getPaymentMethodIcon(transaction.payment_method)}
                           <span className="font-medium">
-                            {transaction.appointments?.guest_name || 'Client'}
+                            {transaction.appointments?.guest_name || 'Cliente'}
                           </span>
                           <span className="text-sm text-gray-500">
                             {transaction.appointments?.services?.name}

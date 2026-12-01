@@ -165,7 +165,7 @@ export default function SetupProfilePage() {
                 <Input
                   id="fullName"
                   type="text"
-                  placeholder="Jean Dupont"
+                  placeholder="Votre nom"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                   required

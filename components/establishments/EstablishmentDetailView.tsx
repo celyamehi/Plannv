@@ -179,10 +179,13 @@ export default function EstablishmentDetailView({
   }, [staff])
   // Fiche préinscrite par Kalendo : pas encore de réservation en ligne
   const isUnclaimed = establishment.is_claimed === false
+  const serviceNames = new Map(services.map((s) => [s.id, s.name]))
   const salonWhatsApp = buildWhatsAppLink(
     establishment.phone,
     `Bonjour, je souhaite prendre rendez-vous chez ${establishment.name}.`
   )
+
+  const canBook = !isUnclaimed && services.some((s) => bookableServiceIds.has(s.id))
 
   // Promotions : meilleure réduction + nombre de promos par catégorie
   const bestDiscount = useMemo(() => maxDiscount(services), [services])
@@ -696,8 +699,8 @@ export default function EstablishmentDetailView({
                               </h4>
                               <p className="text-xs text-gray-500 truncate">
                                 {Array.isArray(member.specialties) && member.specialties.length > 0
-                                  ? member.specialties.join(', ')
-                                  : 'Praticienne beauté'}
+                                  ? member.specialties.map((id: string) => serviceNames.get(id)).filter(Boolean).join(', ') || 'Équipe du salon'
+                                  : 'Équipe du salon'}
                               </p>
                             </div>
                           </div>
@@ -818,6 +821,10 @@ export default function EstablishmentDetailView({
 
               {isUnclaimed ? (
                 <ClaimBanner establishment={establishment} compact />
+              ) : !canBook ? (
+                <p className="w-full py-4 text-sm text-center text-gray-600 bg-gray-50 rounded-2xl border border-gray-200">
+                  Réservation en ligne bientôt disponible
+                </p>
               ) : (
               <Link
                 href={`/booking/${establishment.slug}`}

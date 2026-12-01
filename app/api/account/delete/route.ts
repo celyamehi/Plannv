@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   // 1. Anonymiser les rendez-vous (garde l'historique du salon)
   const { error: aptError } = await admin
     .from('appointments')
-    .update({ client_id: null, guest_name: 'Cliente supprimée', guest_phone: null, client_notes: null })
+    .update({ client_id: null, guest_name: 'Cliente supprimée', guest_phone: '', client_notes: null })
     .eq('client_id', user.id)
   if (aptError) {
     console.error('Suppression compte - anonymisation RDV :', aptError.message)

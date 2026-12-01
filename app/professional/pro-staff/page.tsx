@@ -272,7 +272,7 @@ export default function StaffPage() {
                       type="text"
                       value={formData.first_name}
                       onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                      placeholder="Jean"
+                      placeholder="Prénom"
                       required
                     />
                   </div>
@@ -285,7 +285,7 @@ export default function StaffPage() {
                       type="text"
                       value={formData.last_name}
                       onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                      placeholder="Dupont"
+                      placeholder="Nom"
                       required
                     />
                   </div>
@@ -300,8 +300,7 @@ export default function StaffPage() {
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="jean.dupont@email.com"
-                      required
+                      placeholder="email@exemple.com (facultatif)"
                     />
                   </div>
 
@@ -313,7 +312,7 @@ export default function StaffPage() {
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="06 12 34 56 78"
+                      placeholder="0551 23 45 67"
                       required
                     />
                   </div>

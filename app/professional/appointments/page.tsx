@@ -1,5 +1,6 @@
 'use client'
 
+import { effectivePrice } from '@/lib/promo'
 import { appointmentStep, STEPS, type Step } from '@/lib/appointment-step'
 import { callUpdate, type CallState } from '@/lib/call-status'
 import { useState, useEffect, Suspense } from 'react'
@@ -267,12 +268,13 @@ function ProAppointmentsContent() {
 
       const { data: servicesData } = await supabase
         .from('services')
-        .select('id, name, duration, price, category')
+        .select('id, name, duration, price, category, promo_price, promo_ends_at')
         .eq('establishment_id', establishment.id)
         .eq('is_active', true)
         .order('category', { ascending: true })
 
-      setAllServices(servicesData || [])
+      // Prix réellement payé : promo comprise
+      setAllServices((servicesData || []).map((s) => ({ ...s, price: effectivePrice(s) })))
       setFilteredServices(servicesData || [])
 
       const { data: staffData } = await supabase
@@ -603,7 +605,9 @@ function ProAppointmentsContent() {
       }
 
       // Prix du service choisi (utilisé pour la création, la modification et les messages)
-      const totalPrice = service?.price || 0
+      // Prix convenu gardé si la prestation ne change pas
+      const keepPrice = isEditMode && editingAppointment?.service_id === newAppointmentData.service_id && editingAppointment?.total_price != null
+      const totalPrice = keepPrice ? Number(editingAppointment!.total_price) : service?.price || 0
 
       if (isEditMode && editingAppointment) {
         // Mode édition : mettre à jour le RDV existant
@@ -1252,7 +1256,7 @@ function ProAppointmentsContent() {
                           </div>
                           <div className="text-[11px] text-gray-600 flex items-center justify-between">
                             <span>{getClientName(apt)}</span>
-                            <span>{apt.services?.price ? `${apt.services.price} DA` : ''}</span>
+                            <span>{(apt.total_price ?? apt.services?.price) ? `${apt.total_price ?? apt.services?.price} DA` : ''}</span>
                           </div>
                         </div>
                       ))}
@@ -1530,8 +1534,8 @@ function ProAppointmentsContent() {
               </div>
               <div className="p-6 space-y-6">
                 <div className="grid md:grid-cols-2 gap-4">
-                  <div><label className="block text-sm font-medium mb-2">Nom *</label><input type="text" value={newAppointmentData.client_name} onChange={(e) => setNewAppointmentData({ ...newAppointmentData, client_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Marie Dupont" /></div>
-                  <div><label className="block text-sm font-medium mb-2">Téléphone *</label><input type="tel" value={newAppointmentData.client_phone} onChange={(e) => setNewAppointmentData({ ...newAppointmentData, client_phone: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="06 12 34 56 78" /></div>
+                  <div><label className="block text-sm font-medium mb-2">Nom *</label><input type="text" value={newAppointmentData.client_name} onChange={(e) => setNewAppointmentData({ ...newAppointmentData, client_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Nom de la cliente" /></div>
+                  <div><label className="block text-sm font-medium mb-2">Téléphone *</label><input type="tel" value={newAppointmentData.client_phone} onChange={(e) => setNewAppointmentData({ ...newAppointmentData, client_phone: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="0551 23 45 67" /></div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-3">Service *</label>

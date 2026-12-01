@@ -118,7 +118,7 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(loginUrl)
     }
 
-    console.log('✅ Session valide pour l\'utilisateur:', session.user?.email)
+    console.log('✅ Session valide')
 
   } catch (error) {
     console.error('Erreur dans le middleware:', error)

@@ -117,7 +117,13 @@ export default function BookingConfirmationStep({
         .select()
         .single()
 
-      if (error) throw error
+      if (error) {
+        // Une prestation refusée : ne pas garder les précédentes à moitié réservées
+        if (createdAppointments.length > 0) {
+          await supabase.from('appointments').update({ status: 'cancelled' }).in('id', createdAppointments.map((c: any) => c.id))
+        }
+        throw error
+      }
       createdAppointments.push(data)
 
       // Mettre à jour l'heure de début pour la prochaine prestation
@@ -148,7 +154,7 @@ export default function BookingConfirmationStep({
         onSuccess(appointment.id)
       }
     } catch (error: any) {
-      setError(error.message?.includes('KALENDO_BLOCKED') ? bookingErrorMessage(error) : error.message === 'Invalid login credentials' 
+      setError(error.message?.includes('KALENDO_') ? bookingErrorMessage(error) : error.message === 'Invalid login credentials' 
         ? 'Email ou mot de passe incorrect' 
         : error.message)
     } finally {
@@ -226,7 +232,7 @@ export default function BookingConfirmationStep({
         onSuccess(appointment.id)
       }
     } catch (error: any) {
-      setError(error.message?.includes('KALENDO_BLOCKED') ? bookingErrorMessage(error) : error.message)
+      setError(error.message?.includes('KALENDO_') ? bookingErrorMessage(error) : error.message)
     } finally {
       setLoading(false)
     }

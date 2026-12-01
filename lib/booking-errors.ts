@@ -4,5 +4,7 @@ export function bookingErrorMessage(err: unknown): string {
   if (msg.includes('KALENDO_BLOCKED')) {
     return msg.split('KALENDO_BLOCKED:')[1]?.trim() || "Ce salon n'accepte pas de réservation en ligne pour ce compte."
   }
+  if (msg.includes('KALENDO_CRENEAU')) return msg.split('KALENDO_CRENEAU:')[1]?.trim() || "Ce créneau n'est plus disponible."
+  if (msg.includes('KALENDO_INTERDIT')) return "Cette réservation n'est pas possible. Rechargez la page et réessayez."
   return 'Erreur lors de la réservation : ' + msg
 }

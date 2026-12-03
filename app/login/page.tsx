@@ -34,6 +34,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(searchParams?.get('error') ? 'La connexion avec Google a échoué. Réessayez.' : null)
+  // Compte déjà connecté : on propose d'y accéder ou de se déconnecter au lieu de rediriger sans prévenir
+  const [connected, setConnected] = useState<{ name: string; email: string; target: string | null } | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
 
   // Vérifier si l'utilisateur est déjà connecté au chargement de la page
   useEffect(() => {
@@ -42,10 +45,21 @@ export default function LoginPage() {
         const { data: { session } } = await supabase.auth.getSession()
 
         if (session) {
-          // Si l'utilisateur est déjà connecté, le rediriger
-          const target = safeRedirect(searchParams?.get('redirectedFrom')) || (await homePath(supabase, session.user.id))
-          if (target) router.replace(target)
-          else setError('Votre espace est momentanément indisponible. Rechargez la page.')
+          const requested = safeRedirect(searchParams?.get('redirectedFrom'))
+          // Envoyé ici depuis une page protégée : on y retourne directement
+          if (requested) {
+            router.replace(requested)
+            return
+          }
+          const [target, { data: profile }] = await Promise.all([
+            homePath(supabase, session.user.id),
+            supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle(),
+          ])
+          setConnected({
+            name: profile?.full_name?.trim() || session.user.email || 'votre compte',
+            email: session.user.email || '',
+            target,
+          })
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de la session:', error)
@@ -116,6 +130,62 @@ export default function LoginPage() {
   }
 
   
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    try {
+      await supabase.auth.signOut()
+    } finally {
+      setConnected(null)
+      setSigningOut(false)
+      router.refresh()
+    }
+  }
+
+  // Déjà connecté : choix entre accéder au compte et se déconnecter
+  if (!loading && connected) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AuthTopBar onNavigate={(href) => router.push(href)} />
+        <main className="flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 text-center">
+            <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-nude-50 flex items-center justify-center">
+              <User className="w-7 h-7 text-nude-600" />
+            </div>
+            <h1 className="text-xl font-bold text-gray-900">Vous êtes déjà connecté</h1>
+            <p className="mt-2 text-sm text-gray-600">
+              Vous êtes connecté sur le compte <span className="font-semibold text-gray-900">« {connected.name} »</span>
+            </p>
+            {connected.email && connected.email !== connected.name && (
+              <p className="mt-1 text-xs text-gray-500 break-all">{connected.email}</p>
+            )}
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                type="button"
+                disabled={!connected.target}
+                onClick={() => connected.target && router.push(connected.target)}
+                className="w-full h-11 rounded-lg bg-nude-600 hover:bg-nude-700 text-white font-semibold disabled:opacity-50"
+              >
+                Accéder à mon compte
+              </button>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                className="w-full h-11 rounded-lg border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              >
+                {signingOut && <Loader2 className="w-4 h-4 animate-spin" />}
+                Se déconnecter
+              </button>
+            </div>
+            {!connected.target && (
+              <p className="mt-4 text-xs text-red-600">Votre espace est momentanément indisponible. Rechargez la page.</p>
+            )}
+          </div>
+        </main>
+      </div>
+    )
+  }
+
   // Afficher un loader pendant la vérification de session
   if (loading) {
     return (

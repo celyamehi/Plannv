@@ -72,8 +72,8 @@ export default function EstablishmentDetailView({
   const [searchService, setSearchService] = useState('')
   const [selectedServiceCategory, setSelectedServiceCategory] = useState<string>('all')
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null)
-  // Mobile : catégories de prestations dépliées
-  const [openServiceGroups, setOpenServiceGroups] = useState<Set<string>>(new Set())
+  // Mobile : prestations dépliées (infos + bouton Réserver)
+  const [openServices, setOpenServices] = useState<Set<string>>(new Set())
 
   const galleryImages: string[] = useMemo(() => {
     const list: string[] = []
@@ -174,27 +174,11 @@ export default function EstablishmentDetailView({
     })
   }, [services, searchService, selectedServiceCategory])
 
-  // Mobile : prestations regroupées par catégorie, dans l'ordre des filtres
-  const OTHER_GROUP = 'Autres prestations'
-  const serviceGroups = useMemo(() => {
-    const groups = new Map<string, any[]>()
-    filteredServices.forEach((s) => {
-      const key = s.category || OTHER_GROUP
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key)!.push(s)
-    })
-    const order = serviceCategories.filter((c) => c !== 'all')
-    return Array.from(groups.entries()).sort(
-      ([a], [b]) => (a === OTHER_GROUP ? 1e9 : order.indexOf(a)) - (b === OTHER_GROUP ? 1e9 : order.indexOf(b))
-    )
-  }, [filteredServices, serviceCategories])
-  // Une recherche, un filtre ou une seule catégorie : tout est déjà déplié
-  const groupsForcedOpen = searchService !== '' || selectedServiceCategory !== 'all' || serviceGroups.length === 1
-  const toggleServiceGroup = (key: string) =>
-    setOpenServiceGroups((prev) => {
+  const toggleService = (id: string) =>
+    setOpenServices((prev) => {
       const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
 
@@ -227,19 +211,22 @@ export default function EstablishmentDetailView({
     return counts
   }, [services])
 
-  const renderServiceCard = (service: any) => (
+  // inList : affichée dans une ligne mobile dépliée (titre déjà visible, pas de second cadre)
+  const renderServiceCard = (service: any, inList = false) => (
     <div
-        className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 hover:border-nude-200 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className={inList ? 'flex flex-col gap-4 pt-1' : 'bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 hover:border-nude-200 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4'}
     >
       <div className="flex-1 min-w-0">
-        <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
-          {service.name}
-          {isPromoActive(service) && (
-            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-nude-600 text-white">
-              -{discountPercent(service)}%
-            </span>
-          )}
-        </h3>
+        {!inList && (
+          <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
+            {service.name}
+            {isPromoActive(service) && (
+              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-nude-600 text-white">
+                -{discountPercent(service)}%
+              </span>
+            )}
+          </h3>
+        )}
         {service.description && (
           <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
             {service.description}
@@ -553,7 +540,7 @@ export default function EstablishmentDetailView({
                   </div>
 
                   {(serviceCategories.length > 2 || bestDiscount > 0) && (
-                    <div className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
                       {(bestDiscount > 0 ? [serviceCategories[0], PROMO_FILTER, ...serviceCategories.slice(1)] : serviceCategories).map((cat) => (
                         <button
                           key={cat}
@@ -577,18 +564,6 @@ export default function EstablishmentDetailView({
                   )}
                 </div>
 
-                {selectedServiceCategory !== 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedServiceCategory('all')}
-                    className="md:hidden inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-nude-600 text-white"
-                  >
-                    {selectedServiceCategory === PROMO_FILTER ? 'Promos' : selectedServiceCategory}
-                    <X className="w-3.5 h-3.5" />
-                    <span className="sr-only">Voir toutes les prestations</span>
-                  </button>
-                )}
-
                 {/* Liste des Prestations */}
                 {filteredServices.length === 0 ? (
                   <div className="bg-white rounded-2xl p-10 text-center border border-gray-100">
@@ -607,34 +582,30 @@ export default function EstablishmentDetailView({
                       ))}
                     </div>
 
-                    {/* Mobile : catégories dépliables */}
+                    {/* Mobile : prestations repliées, la flèche affiche les infos et le bouton Réserver */}
                     <div className="md:hidden space-y-3">
-                      {serviceGroups.map(([group, items]) => {
-                        const open = groupsForcedOpen || openServiceGroups.has(group)
+                      {filteredServices.map((service) => {
+                        const open = openServices.has(service.id)
                         return (
-                          <div key={group} className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+                          <div key={service.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
                             <button
                               type="button"
-                              onClick={() => toggleServiceGroup(group)}
+                              onClick={() => toggleService(service.id)}
                               aria-expanded={open}
                               className="w-full flex items-center gap-3 px-4 py-4 text-left"
                             >
                               <span className="w-1.5 h-6 rounded-full bg-nude-500 shrink-0" />
                               <span className="flex-1 min-w-0 font-bold uppercase tracking-wide text-sm text-gray-900">
-                                {group}
-                                <span className="ml-2 text-xs font-medium normal-case tracking-normal text-gray-400">
-                                  {items.length}
-                                </span>
+                                {service.name}
+                                {isPromoActive(service) && (
+                                  <span className="ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded bg-nude-600 text-white normal-case tracking-normal">
+                                    -{discountPercent(service)}%
+                                  </span>
+                                )}
                               </span>
                               <ChevronDown className={`w-5 h-5 text-gray-500 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                             </button>
-                            {open && (
-                              <div className="space-y-3 px-3 pb-3">
-                                {items.map((service: any) => (
-                                  <React.Fragment key={service.id}>{renderServiceCard(service)}</React.Fragment>
-                                ))}
-                              </div>
-                            )}
+                            {open && <div className="px-4 pb-4">{renderServiceCard(service, true)}</div>}
                           </div>
                         )
                       })}

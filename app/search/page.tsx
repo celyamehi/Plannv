@@ -528,7 +528,8 @@ export default function SearchPage() {
             return (
               <Link
                 key={establishment.id}
-                href={`/establishments/${establishment.slug}`}
+                // Salon préinscrit : la carte mène directement à la suite de l'inscription
+                href={establishment.is_claimed === false ? `/revendiquer/${establishment.slug}` : `/establishments/${establishment.slug}`}
                 onMouseEnter={() => setHoveredId(establishment.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 className="group block bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-[0_16px_36px_rgba(154,115,86,0.12)] hover:border-nude-300 hover:-translate-y-1.5 transition-all duration-300 h-full flex flex-col justify-between cursor-pointer"
@@ -602,7 +603,10 @@ export default function SearchPage() {
                     </span>
 
                     {establishment.is_claimed === false ? (
-                      <span className="text-xs text-gray-500">Réservation bientôt disponible</span>
+                      <span className="inline-flex items-center gap-1 border border-nude-600 text-nude-700 group-hover:bg-nude-50 font-medium text-xs px-4 py-2 rounded-xl transition-all active:scale-95">
+                        Revendiquer
+                        <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                      </span>
                     ) : (
                     <span className="inline-flex items-center gap-1 bg-gradient-to-r from-nude-600 to-warm-600 group-hover:from-nude-700 group-hover:to-warm-700 text-white font-medium text-xs px-4 py-2 rounded-xl shadow-xs group-hover:shadow-md transition-all active:scale-95">
                       Voir le salon

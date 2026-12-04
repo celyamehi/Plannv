@@ -421,6 +421,7 @@ export async function GET(request: NextRequest) {
           id: est.id,
           name: est.name,
           slug: est.slug,
+          is_claimed: est.is_claimed,
           category: est.category,
           city: est.city,
           address: est.address,

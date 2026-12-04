@@ -6,7 +6,7 @@ import SiteFooter from '@/components/layout/SiteFooter'
 import ClaimRequestForm from '@/components/claims/ClaimRequestForm'
 
 export const metadata: Metadata = {
-  title: 'Revendiquer mon salon | Kalendo',
+  title: "Continuer l'inscription | Kalendo",
   robots: { index: false },
 }
 
@@ -32,7 +32,7 @@ export default async function ClaimPage({ params }: { params: { slug: string } }
               slug={salon.slug}
             />
           ) : (
-            <ClaimRequestForm salon={{ id: salon.id, name: salon.name, city: salon.city, address: salon.address }} />
+            <ClaimRequestForm salon={{ id: salon.id, slug: salon.slug, name: salon.name, city: salon.city, address: salon.address }} />
           )}
         </div>
       </main>

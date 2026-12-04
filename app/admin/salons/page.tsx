@@ -33,7 +33,7 @@ function inviteMessage(salon: string, link: string) {
 
 /** Lecture d'un CSV simple (séparateur ; ou ,) avec en-tête */
 function parseCsv(text: string) {
-  const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim())
+  const lines = text.replace(/^﻿/, '').replace(/\r/g, '').split('\n').filter((l) => l.trim())
   if (lines.length < 2) return []
   const sep = lines[0].includes(';') ? ';' : ','
   const split = (line: string) => {
@@ -155,6 +155,7 @@ export default function AdminSalonsPage() {
         method: 'POST',
         body: JSON.stringify({
           source: 'admin',
+          publish: true, // ajout à la main : catégorie déjà choisie
           salons: [{ ...form, city: location?.city, address: location?.address, latitude: location?.latitude, longitude: location?.longitude }],
         }),
       })
@@ -179,7 +180,7 @@ export default function AdminSalonsPage() {
       const res = await api('/api/admin/salons', { method: 'POST', body: JSON.stringify({ source: 'csv', salons: csvRows }) })
       flash(
         res.errors?.length ? 'error' : 'ok',
-        `${res.created.length} salon(s) ajouté(s)` +
+        `${res.created.length} salon(s) ajouté(s) en brouillon, à vérifier ci-dessous` +
           (res.errors?.length ? ` · ${res.errors.length} ignoré(s) : ${res.errors.slice(0, 3).map((x: any) => `${x.name || 'ligne ' + x.line} (${x.error})`).join(', ')}` : '')
       )
       setCsvRows([])
@@ -195,11 +196,26 @@ export default function AdminSalonsPage() {
     setBusy(key)
     try {
       const res = await api('/api/admin/claims', { method: 'POST', body: JSON.stringify({ action, ...payload }) })
-      if (res.link) {
+      if (res.activated) {
+        flash('ok', `${res.salonName} est activé : la gérante a reçu un email et son essai de 30 jours commence.`)
+      } else if (res.link) {
         setLinks((l) => ({ ...l, [key]: res.link }))
         flash('ok', res.emailSent ? 'Lien créé et envoyé par email.' : 'Lien créé : copiez-le ou envoyez-le sur WhatsApp.')
       } else flash('ok', 'Demande refusée.')
       load()
+    } catch (e: any) {
+      flash('error', e.message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const updateSalon = async (s: any, fields: Record<string, unknown>) => {
+    setBusy(s.id)
+    try {
+      await api('/api/admin/salons', { method: 'PATCH', body: JSON.stringify({ id: s.id, ...fields }) })
+      setSalons((list) => list.map((x) => (x.id === s.id ? { ...x, ...fields } : x)))
+      if (fields.is_active === true) flash('ok', `${s.name} est maintenant visible sur Kalendo.`)
     } catch (e: any) {
       flash('error', e.message)
     } finally {
@@ -227,7 +243,8 @@ export default function AdminSalonsPage() {
   }
 
   const pendingClaims = claims.filter((c) => c.status === 'pending')
-  const shownSalons = salons.filter(
+  const drafts = salons.filter((s) => s.is_active === false)
+  const shownSalons = salons.filter((s) => s.is_active !== false).filter(
     (s) => !filter || `${s.name} ${s.city}`.toLowerCase().includes(filter.toLowerCase())
   )
 
@@ -249,7 +266,7 @@ export default function AdminSalonsPage() {
             </Link>
             <div>
               <h1 className="font-bold text-gray-900">Salons préinscrits</h1>
-              <p className="text-xs text-gray-500">{salons.length} fiche(s) non revendiquée(s) · {pendingClaims.length} demande(s) à vérifier</p>
+              <p className="text-xs text-gray-500">{drafts.length} brouillon(s) · {salons.length - drafts.length} fiche(s) en ligne · {pendingClaims.length} demande(s) à vérifier</p>
             </div>
           </div>
         </div>
@@ -266,7 +283,7 @@ export default function AdminSalonsPage() {
         <section className="bg-white rounded-2xl border border-gray-200 p-5">
           <h2 className="font-bold text-gray-900">Demandes de revendication</h2>
           <p className="text-sm text-gray-500 mb-3">
-            Appelez la personne pour vérifier qu&apos;elle gère bien le salon, puis validez : elle reçoit son lien par email, et vous pouvez aussi l&apos;envoyer sur WhatsApp.
+            La gérante a créé son compte. Appelez-la pour vérifier qu&apos;elle gère bien le salon, puis validez : le salon lui est rattaché et activé, et son essai de 30 jours commence. Refuser libère le salon.
           </p>
           {claims.length === 0 ? (
             <p className="text-sm text-gray-500 py-2">Aucune demande pour le moment.</p>
@@ -283,6 +300,7 @@ export default function AdminSalonsPage() {
                       </p>
                       <p className="text-sm text-gray-600">
                         {c.kind === 'invite' ? 'Invitation envoyée par Kalendo' : `${c.first_name || ''} ${c.last_name || ''}`}
+                        {c.user_id && <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700">compte créé</span>}
                         {c.phone && (
                           <>
                             {' · '}
@@ -300,7 +318,7 @@ export default function AdminSalonsPage() {
                           disabled={busy === c.id}
                           className="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
                         >
-                          <Check className="w-4 h-4" /> Valider
+                          <Check className="w-4 h-4" /> {c.user_id ? 'Valider et activer' : 'Valider'}
                         </button>
                         <button
                           onClick={() => confirm('Refuser cette demande ?') && claimAction('reject', { claimId: c.id }, c.id)}
@@ -435,10 +453,84 @@ export default function AdminSalonsPage() {
           </section>
         </div>
 
+        {/* Brouillons : catégorie à confirmer avant publication */}
+        <section className="bg-white rounded-2xl border border-amber-200 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
+            <h2 className="font-bold text-gray-900">À vérifier avant publication ({drafts.length})</h2>
+          </div>
+          <p className="text-sm text-gray-500 mb-3">
+            Ces fiches sont invisibles sur le site. Vérifiez le nom et la catégorie, puis publiez-les une par une.
+          </p>
+          {drafts.length === 0 ? (
+            <p className="text-sm text-gray-500 py-2">Aucun brouillon. Les salons importés arrivent ici.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {drafts.map((s) => (
+                <li key={s.id} className="py-3 flex flex-col md:flex-row md:items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-gray-900">{s.name}</p>
+                    <p className="text-sm text-gray-500 truncate">
+                      {[s.address, s.city].filter(Boolean).join(', ')}
+                      {s.phone && ` · ${s.phone}`}
+                      {s.instagram && (
+                        <>
+                          {' · '}
+                          <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer" className="text-nude-700 underline">
+                            @{s.instagram}
+                          </a>
+                        </>
+                      )}
+                      {!s.latitude && <span className="text-amber-700"> · pas sur la carte</span>}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={s.category}
+                      onChange={(e) => updateSalon(s, { category: e.target.value })}
+                      disabled={busy === s.id}
+                      aria-label={`Catégorie de ${s.name}`}
+                      className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => updateSalon(s, { is_active: true })}
+                      disabled={busy === s.id}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      <Check className="w-4 h-4" /> Publier
+                    </button>
+                    <a
+                      href={`/establishments/${s.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50"
+                      aria-label="Aperçu de la fiche"
+                      title="Aperçu de la fiche"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                    <button
+                      onClick={() => remove(s)}
+                      className="p-2 rounded-lg border border-gray-200 text-red-600 hover:bg-red-50"
+                      aria-label="Supprimer"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {/* Liste des fiches non revendiquées */}
         <section className="bg-white rounded-2xl border border-gray-200 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 className="font-bold text-gray-900">Fiches non revendiquées ({salons.length})</h2>
+            <h2 className="font-bold text-gray-900">En ligne, sans gérante ({salons.length - drafts.length})</h2>
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -483,6 +575,14 @@ export default function AdminSalonsPage() {
                         <Link2 className="w-4 h-4" /> Lien d&apos;invitation
                       </button>
                     )}
+                    <button
+                      onClick={() => updateSalon(s, { is_active: false })}
+                      disabled={busy === s.id}
+                      className="text-sm px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50"
+                      title="Remettre en brouillon (invisible)"
+                    >
+                      Masquer
+                    </button>
                     <a
                       href={`/establishments/${s.slug}`}
                       target="_blank"

@@ -372,7 +372,7 @@ export default function EstablishmentDetailView({
                     href={`/revendiquer/${establishment.slug}`}
                     className="bg-white text-gray-900 font-bold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2"
                   >
-                    Revendiquer ce salon
+                    Continuer l&apos;inscription
                   </Link>
                 ) : (
                 <button
@@ -978,15 +978,15 @@ export default function EstablishmentDetailView({
 function ClaimBanner({ establishment, compact = false }: { establishment: any; compact?: boolean }) {
   return (
     <div className={`rounded-2xl border-l-4 border-nude-500 bg-nude-50/70 ${compact ? 'p-4' : 'p-5'}`}>
-      <p className="font-bold text-gray-900">Vous êtes le propriétaire de ce salon ?</p>
+      <p className="font-bold text-gray-900">Vous êtes la gérante de ce salon ?</p>
       <p className="text-sm text-gray-600 mt-1">
-        Revendiquez votre fiche gratuitement pour ajouter vos prestations, vos photos et recevoir des réservations en ligne 24h/24.
+        Votre salon est déjà prêt sur Kalendo. Créez votre compte en 2 minutes : après une vérification rapide, il est activé pour recevoir des réservations en ligne 24h/24.
       </p>
       <Link
         href={`/revendiquer/${establishment.slug}`}
         className="mt-3 inline-flex items-center justify-center bg-gray-900 hover:bg-black text-white text-sm font-semibold px-4 py-2.5 rounded-xl"
       >
-        Revendiquer
+        Continuer l&apos;inscription
       </Link>
     </div>
   )

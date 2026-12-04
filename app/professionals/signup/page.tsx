@@ -53,6 +53,17 @@ export default function ProfessionalSignupPage() {
             return
           }
 
+          // Salon préinscrit demandé : en attente de vérification, pas de nouvelle inscription
+          if (!new URLSearchParams(window.location.search).has('nouveau')) {
+            const mine = await fetch('/api/claims/mine', { headers: { Authorization: `Bearer ${session.access_token}` } })
+              .then((r) => r.json())
+              .catch(() => null)
+            if (mine?.claim?.status === 'pending') {
+              router.replace('/revendiquer/en-attente')
+              return
+            }
+          }
+
           // Accord aux CGU : lu sur le serveur, la session gardée peut dater
           const { data: live } = await supabase.auth.getUser()
 

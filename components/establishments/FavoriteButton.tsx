@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button'
 interface FavoriteButtonProps {
     establishmentId: string
     establishmentName: string
+    variant?: 'button' | 'icon'
 }
 
-export default function FavoriteButton({ establishmentId, establishmentName }: FavoriteButtonProps) {
+export default function FavoriteButton({ establishmentId, establishmentName, variant = 'button' }: FavoriteButtonProps) {
     const [isFavorite, setIsFavorite] = useState(false)
     const [loading, setLoading] = useState(true)
     const [userId, setUserId] = useState<string | null>(null)
@@ -88,6 +89,22 @@ export default function FavoriteButton({ establishmentId, establishmentName }: F
 
     if (!userId) {
         return null // Ne pas afficher le bouton si non connecté
+    }
+
+    // Bouton rond posé sur la photo du salon
+    if (variant === 'icon') {
+        return (
+            <button
+                type="button"
+                onClick={toggleFavorite}
+                disabled={loading}
+                aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                aria-pressed={isFavorite}
+                className="w-11 h-11 rounded-full bg-white/90 backdrop-blur shadow-md flex items-center justify-center text-gray-900 hover:bg-white disabled:opacity-60"
+            >
+                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-nude-600 text-nude-600' : ''}`} />
+            </button>
+        )
     }
 
     return (

@@ -95,6 +95,7 @@ export default async function EstablishmentPage({ params }: PageProps) {
       services={services || []}
       staff={staff || []}
       bookingOpen={bookingOpen}
+      layout={session ? 'client' : 'public'}
     />
   )
 

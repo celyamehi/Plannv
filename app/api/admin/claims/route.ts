@@ -28,6 +28,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true })
   }
 
+  if (action === 'approve') {
+    const { data: pending } = await admin
+      .from('establishment_claims')
+      .select('id, user_id, status, email, first_name, establishment_id')
+      .eq('id', body.claimId)
+      .maybeSingle()
+    if (pending?.status === 'pending' && pending.user_id) return activateForAccount(admin, pending, auth.userId)
+  }
+
   let claim: any
   if (action === 'approve') {
     const { data, error } = await admin
@@ -81,4 +90,63 @@ export async function POST(request: NextRequest) {
     emailSent = res.success
   }
   return NextResponse.json({ ok: true, link, emailSent, salonName })
+}
+
+/** Nouveau parcours : la gérante a déjà son compte. On lui rattache le salon, on l'active et l'essai démarre. */
+async function activateForAccount(admin: any, claim: any, adminId: string) {
+  const now = new Date()
+  const userId = claim.user_id as string
+
+  const { data: owned } = await admin.from('establishments').select('id').eq('owner_id', userId).limit(1)
+  if (owned && owned.length > 0) return NextResponse.json({ error: 'Ce compte gère déjà un salon.' }, { status: 409 })
+
+  // Essai de 30 jours à partir de la validation (sans écraser un abonnement existant)
+  const { data: profile } = await admin.from('profiles').select('id, user_type, subscription_status').eq('id', userId).maybeSingle()
+  const trialEnds = new Date(now.getTime() + 30 * 86400000).toISOString()
+  const fields: Record<string, unknown> = {
+    ...(profile?.user_type === 'admin' ? {} : { user_type: 'professional' }),
+    ...(!profile?.subscription_status || profile.subscription_status === 'pending'
+      ? { subscription_status: 'trial', trial_ends_at: trialEnds, subscription_ends_at: trialEnds }
+      : {}),
+  }
+  const profileRes = profile
+    ? await admin.from('profiles').update(fields).eq('id', userId)
+    : await admin.from('profiles').insert({ id: userId, email: claim.email, ...fields })
+  if (profileRes.error) return NextResponse.json({ error: 'Profil : ' + profileRes.error.message }, { status: 500 })
+
+  const { data: salon, error: estError } = await admin
+    .from('establishments')
+    .update({ owner_id: userId, is_claimed: true, claimed_at: now.toISOString(), is_active: true })
+    .eq('id', claim.establishment_id)
+    .eq('is_claimed', false)
+    .select('name, slug')
+    .maybeSingle()
+  if (estError || !salon) return NextResponse.json({ error: estError?.message || 'Ce salon a déjà une gérante.' }, { status: 409 })
+
+  await admin
+    .from('establishment_claims')
+    .update({ status: 'completed', reviewed_by: adminId, reviewed_at: now.toISOString(), completed_by: userId, completed_at: now.toISOString() })
+    .eq('id', claim.id)
+  await admin
+    .from('establishment_claims')
+    .update({ status: 'expired' })
+    .eq('establishment_id', claim.establishment_id)
+    .in('status', ['pending', 'approved'])
+
+  let emailSent = false
+  if (claim.email) {
+    const res = await sendEmail({
+      to: claim.email,
+      subject: `${salon.name} est activé sur Kalendo`,
+      html: emailLayout(
+        'Votre salon est activé',
+        `<p>Bonjour${claim.first_name ? ' ' + escapeHtml(claim.first_name) : ''},</p>
+         <p>Nous avons vérifié votre demande : <strong>${escapeHtml(salon.name)}</strong> est maintenant à vous sur Kalendo.</p>
+         <p>Ajoutez vos prestations et vos horaires pour recevoir des réservations en ligne, 24h/24. Vos 30 jours d'essai gratuit commencent aujourd'hui.</p>`,
+        { label: 'Ouvrir mon espace', url: `${SITE_URL}/professional/pro-dashboard` }
+      ),
+    })
+    emailSent = res.success
+  }
+  return NextResponse.json({ ok: true, activated: true, emailSent, salonName: salon.name })
 }

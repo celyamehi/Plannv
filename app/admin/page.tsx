@@ -784,6 +784,12 @@ export default function AdminDashboard() {
               >
                 Salons préinscrits
               </a>
+              <a
+                href="/admin/import"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-nude-800 bg-nude-50 hover:bg-nude-100 border border-nude-200 rounded-lg"
+              >
+                Importer des données
+              </a>
               <button
                 onClick={fetchData}
                 className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-nude-700 hover:bg-nude-50 rounded-lg transition-colors border border-gray-200 bg-white shadow-sm"
@@ -1048,6 +1054,15 @@ export default function AdminDashboard() {
                                 <History className="w-3.5 h-3.5 text-nude-600" />
                                 <span>Historique</span>
                               </button>
+
+                              {/* Importer les données de son ancien logiciel */}
+                              <a
+                                href={`/admin/import?pro=${user.id}`}
+                                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg transition-colors"
+                                title="Importer le fichier Excel de son ancien logiciel (clientes, prestations, équipe, rendez-vous)"
+                              >
+                                Importer
+                              </a>
 
                               {/* Si suspendu : bouton lever la suspension */}
                               {user.subscription_status === 'suspended' ? (

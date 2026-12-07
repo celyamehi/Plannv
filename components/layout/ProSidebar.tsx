@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import ProBottomNav from './ProBottomNav'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 interface ProSidebarProps {
   children?: React.ReactNode
@@ -202,7 +203,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-gray-900 truncate">{salon?.name || user?.business_name || 'Mon salon'}</p>
+          <p translate="no" className="text-sm font-bold text-gray-900 truncate">{salon?.name || user?.business_name || 'Mon salon'}</p>
           {salon?.slug ? (
             <a
               href={`/establishments/${salon.slug}`}
@@ -339,6 +340,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
         </nav>
 
         <div className="p-3 border-t border-gray-100 flex-shrink-0 space-y-2">
+          {sidebarOpen && <LanguageSwitcher up />}
           {sidebarOpen && daysLeft !== null && user?.subscription_status === 'trial' && (
             <Link href="/nos-offres" className="block rounded-lg bg-gray-50 px-3 py-2 hover:bg-gray-100">
               <p className="text-xs text-gray-500">Essai gratuit</p>
@@ -383,7 +385,8 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           </div>
 
           <div className="flex items-center space-x-2">
-            <span className="text-xs font-semibold text-gray-700 truncate max-w-[140px]">
+            <LanguageSwitcher />
+            <span translate="no" className="text-xs font-semibold text-gray-700 truncate max-w-[110px]">
               {salon?.name || user?.business_name || 'Mon salon'}
             </span>
             <Button

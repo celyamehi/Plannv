@@ -6,6 +6,7 @@ import Image from "next/image"
 import { Menu, X } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { homePath } from "@/lib/home-path"
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 interface MainHeaderProps {
   transparent?: boolean
@@ -70,6 +71,7 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
 
         {/* Actions */}
         <div className="flex items-center space-x-3">
+          <LanguageSwitcher />
           {/* Menu hamburger - visible uniquement sur mobile */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}

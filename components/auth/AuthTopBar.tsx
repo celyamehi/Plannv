@@ -3,6 +3,7 @@
 // Barre du haut des pages de connexion / inscription : logo cliquable (retour accueil) + action secondaire.
 import Image from 'next/image'
 import { ArrowLeft } from 'lucide-react'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 export default function AuthTopBar({
   onNavigate,
@@ -28,6 +29,8 @@ export default function AuthTopBar({
         >
           <Image src="/logo.png" alt="Kalendo" width={140} height={48} className="h-10 w-auto" priority />
         </a>
+        <div className="flex items-center gap-3">
+        <LanguageSwitcher />
         <button
           type="button"
           onClick={onBack ?? (() => onNavigate('/'))}
@@ -36,6 +39,7 @@ export default function AuthTopBar({
           <ArrowLeft className="w-4 h-4" />
           {backLabel ?? "Retour à l'accueil"}
         </button>
+        </div>
       </div>
     </header>
   )

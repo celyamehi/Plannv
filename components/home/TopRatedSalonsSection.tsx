@@ -185,7 +185,7 @@ export default function TopRatedSalonsSection() {
                     <div>
                       {/* Salon Name & Verified Badge */}
                       <div className="flex items-center gap-1.5 mb-1.5">
-                        <h3 className="font-extrabold text-lg text-gray-900 group-hover:text-nude-700 transition-colors line-clamp-1">
+                        <h3 translate="no" className="font-extrabold text-lg text-gray-900 group-hover:text-nude-700 transition-colors line-clamp-1">
                           {salon.name}
                         </h3>
                         {salon.is_verified && (

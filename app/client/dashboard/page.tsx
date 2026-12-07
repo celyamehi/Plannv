@@ -227,7 +227,7 @@ export default function DashboardPage() {
                       </div>
                       <div>
                         <p className="font-medium">{appointment.service?.name}</p>
-                        <p className="text-sm text-gray-600">{appointment.establishment?.name}</p>
+                        <p translate="no" className="text-sm text-gray-600">{appointment.establishment?.name}</p>
                       </div>
                     </div>
                     <div className="text-right">

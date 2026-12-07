@@ -280,7 +280,7 @@ export default function EstablishmentDetailView({
       {/* ============ INFOS DU SALON ============ */}
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <header className="pt-6 pb-2 space-y-3">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 leading-tight">{establishment.name}</h1>
+          <h1 translate="no" className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 leading-tight">{establishment.name}</h1>
           <p className="text-sm text-gray-500 flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span>{categoryLabel}</span>
             <span aria-hidden>·</span>

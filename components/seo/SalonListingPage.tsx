@@ -70,7 +70,7 @@ export default function SalonListingPage({
                       )}
                     </div>
                     <div className="p-4">
-                      <h2 className="font-bold text-gray-900">{s.name}</h2>
+                      <h2 translate="no" className="font-bold text-gray-900">{s.name}</h2>
                       <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{[s.address, s.city].filter(Boolean).join(', ')}</span>

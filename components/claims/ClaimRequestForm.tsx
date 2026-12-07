@@ -151,7 +151,7 @@ export default function ClaimRequestForm({ salon }: { salon: Salon }) {
 
       <div className="rounded-xl bg-nude-50 border border-nude-100 px-4 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-nude-700">Étape 2 · Votre salon (déjà rempli)</p>
-        <p className="font-semibold text-gray-900">{salon.name}</p>
+        <p translate="no" className="font-semibold text-gray-900">{salon.name}</p>
         {(salon.address || salon.city) && <p className="text-xs text-gray-500">{[salon.address, salon.city].filter(Boolean).join(', ')}</p>}
       </div>
 

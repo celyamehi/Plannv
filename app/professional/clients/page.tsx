@@ -56,7 +56,7 @@ export default function ClientsPage() {
     if (!est) return router.push('/professionals/signup')
     setSalon(est)
 
-    const [aptRes, blRes] = await Promise.all([
+    const [aptRes, blRes, importRes] = await Promise.all([
       supabase
         .from('appointments')
         .select('client_id, guest_name, guest_phone, appointment_date, status, services(name)')
@@ -64,6 +64,8 @@ export default function ClientsPage() {
         .order('appointment_date', { ascending: false })
         .limit(5000),
       supabase.from('client_blacklist').select('id, client_id, phone, client_name').eq('establishment_id', est.id),
+      // Fichier clientes importé de l'ancien logiciel (script SQL 13) ; absent = ignoré
+      supabase.from('salon_clients').select('id, full_name, phone, last_visit, visits_count').eq('establishment_id', est.id).limit(10000),
     ])
     if (blRes.error) {
       setError(
@@ -116,6 +118,30 @@ export default function ClientsPage() {
         }
       }
       map.set(key, row)
+    }
+    // Clientes de l'ancien logiciel : on complète la fiche si elle existe déjà, sinon on l'ajoute
+    for (const c of (importRes.error ? [] : importRes.data || []) as any[]) {
+      const phone = normalizePhone(c.phone) || null
+      const nameKey = `nom:${(c.full_name || '').toLowerCase()}`
+      const row = (phone && Array.from(map.values()).find((r) => r.phone === phone)) || (!phone ? map.get(nameKey) : undefined)
+      if (row) {
+        row.visits += c.visits_count || 0
+        if (c.last_visit && (!row.lastVisit || c.last_visit > row.lastVisit)) row.lastVisit = c.last_visit
+        if (row.name === 'Cliente' && c.full_name) row.name = c.full_name
+      } else {
+        map.set(phone || nameKey, {
+          key: phone || nameKey,
+          clientId: null,
+          name: c.full_name || 'Cliente',
+          phone,
+          visits: c.visits_count || 0,
+          noShows: 0,
+          lastVisit: c.last_visit || null,
+          lastService: null,
+          nextAppointment: null,
+          blacklistId: null,
+        })
+      }
     }
     for (const b of blRes.data || []) {
       const row = Array.from(map.values()).find((r) => (b.client_id && r.clientId === b.client_id) || (b.phone && r.phone === b.phone))

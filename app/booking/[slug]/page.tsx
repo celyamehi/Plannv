@@ -417,7 +417,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-4">
-          <h1 className="text-xl font-bold text-gray-900">{establishment?.name}</h1>
+          <h1 translate="no" className="text-xl font-bold text-gray-900">{establishment?.name}</h1>
           <p className="text-gray-700">Ce salon ne prend pas de réservation en ligne pour le moment. Contactez-le directement.</p>
           {tel && <p className="text-lg font-semibold select-all">{tel}</p>}
           <Link href={`/establishments/${params.slug}`} className="inline-block text-nude-700 font-medium underline underline-offset-2">
@@ -525,7 +525,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
           {/* Les logos ont été supprimés : on n'affiche plus de vignette ici, la photo du salon est juste en dessous */}
           <div className="flex items-center gap-4 mb-8">
             <div>
-              <p className="text-gray-600">{establishment?.name}</p>
+              <p translate="no" className="text-gray-600">{establishment?.name}</p>
               {establishment?.city && (
                 <p className="text-sm text-gray-500">{establishment.city}</p>
               )}
@@ -827,7 +827,7 @@ export default function BookingPage({ params }: { params: { slug: string } }) {
                 <CardContent className="space-y-4">
                   <div>
                     <p className="text-sm text-gray-600">Établissement</p>
-                    <p className="font-semibold">{establishment?.name}</p>
+                    <p translate="no" className="font-semibold">{establishment?.name}</p>
                   </div>
 
                   {selectedServiceData && (

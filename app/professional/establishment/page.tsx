@@ -255,7 +255,7 @@ export default function EstablishmentPage() {
               </div>
             )}
             <div>
-              <h1 className="text-3xl font-bold">{establishment.name}</h1>
+              <h1 translate="no" className="text-3xl font-bold">{establishment.name}</h1>
               <p className="text-muted-foreground">
                 {establishment.city} • {establishment.postal_code}
               </p>

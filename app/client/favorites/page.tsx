@@ -147,7 +147,7 @@ export default function FavoritesPage() {
                                             )}
                                         </div>
                                         <div>
-                                            <CardTitle className="text-lg">{establishment.name}</CardTitle>
+                                            <CardTitle translate="no" className="text-lg">{establishment.name}</CardTitle>
                                             <CardDescription className="flex items-center mt-1">
                                                 <MapPin className="w-3 h-3 mr-1" />
                                                 {establishment.city || 'Adresse non spécifiée'}

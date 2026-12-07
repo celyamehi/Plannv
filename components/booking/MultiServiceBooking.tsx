@@ -141,7 +141,7 @@ export default function MultiServiceBooking({
     <div className="max-w-4xl mx-auto">
       {/* En-tête établissement */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold">{establishment.name}</h2>
+        <h2 translate="no" className="text-2xl font-bold">{establishment.name}</h2>
         <div className="flex items-center gap-2 text-gray-600 text-sm mt-1">
           <MapPin className="w-4 h-4" />
           <span>{establishment.address}, {establishment.city}</span>

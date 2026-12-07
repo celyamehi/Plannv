@@ -298,7 +298,7 @@ export default function AppointmentsPage() {
                       <div className="space-y-1 text-sm text-gray-600">
                         <div className="flex items-center space-x-2">
                           <MapPin className="w-4 h-4" />
-                          <span>{appointment.establishment?.name}</span>
+                          <span translate="no">{appointment.establishment?.name}</span>
                           {appointment.establishment?.city && (
                             <span>• {appointment.establishment.city}</span>
                           )}

@@ -23,6 +23,7 @@ import {
     Clock
 } from 'lucide-react'
 import { Button } from '../ui/button'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import GuideTour from '@/components/guide/GuideTour'
 
 export default function ClientSidebar({ children }: { children: React.ReactNode }) {
@@ -235,7 +236,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                         <Link href="/client/appointments" className="block mt-2 rounded-xl border border-gray-200 p-3 hover:border-nude-300">
                             <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Prochain rendez-vous</p>
                             <p className="text-sm font-semibold text-gray-900 truncate">{nextApt.service?.name}</p>
-                            <p className="text-xs text-gray-500 truncate">{nextApt.establishment?.name}</p>
+                            <p translate="no" className="text-xs text-gray-500 truncate">{nextApt.establishment?.name}</p>
                             <p className="text-xs text-nude-700 mt-1 inline-flex items-center gap-1">
                                 <Clock className="w-3.5 h-3.5" />
                                 {new Date(nextApt.appointment_date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} à{' '}
@@ -245,7 +246,8 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                     )}
                 </nav>
 
-                <div className="p-3 border-t border-gray-100 flex-shrink-0">
+                <div className="p-3 border-t border-gray-100 flex-shrink-0 space-y-2">
+                    {sidebarOpen && <LanguageSwitcher up />}
                     <button
                         onClick={handleLogout}
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-500 hover:text-red-600 hover:bg-red-50 ${sidebarOpen ? '' : 'justify-center'}`}
@@ -264,6 +266,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                         <Image src="/logo.png" alt="Kalendo" width={110} height={36} className="h-7 w-auto" />
                     </Link>
                     <div className="flex items-center space-x-2">
+                        <LanguageSwitcher />
                         <Link href="/client/settings" className="flex items-center gap-2">
                             <span className="w-7 h-7 rounded-full bg-nude-100 text-nude-800 text-[11px] font-bold flex items-center justify-center">{initials}</span>
                             <span className="text-xs font-semibold text-gray-700 truncate max-w-[110px]">{user?.full_name || 'Mon compte'}</span>

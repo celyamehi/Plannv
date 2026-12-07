@@ -33,6 +33,8 @@ import AuthRedirectCatch from '@/components/auth/AuthRedirectCatch'
 import AppToaster from '@/components/AppToaster'
 import Audience from '@/components/Audience'
 import CookieNotice from '@/components/legal/CookieNotice'
+import GoogleTranslate from '@/components/i18n/GoogleTranslate'
+import { EARLY_LANGUAGE_SCRIPT } from '@/lib/language'
 
 export default function RootLayout({
   children,
@@ -40,8 +42,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" className="font-sans">
+    // suppressHydrationWarning : dir et data-lang sont posés avant React quand la page est traduite
+    <html lang="fr" className="font-sans" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_LANGUAGE_SCRIPT }} />
         <link rel="icon" href="/fav.png" type="image/png" />
         <meta name="google-site-verification" content="94J3jUNLPsqn8uTDYkSkyD9YJwb9wOKFHWeEiPK83wo" />
       </head>
@@ -51,6 +55,7 @@ export default function RootLayout({
         <CookieNotice />
         <AppToaster />
         <Audience />
+        <GoogleTranslate />
       </body>
     </html>
   )

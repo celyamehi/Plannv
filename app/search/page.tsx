@@ -566,7 +566,7 @@ export default function SearchPage() {
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
                     {/* Nom du salon */}
-                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-nude-700 transition-colors line-clamp-1 tracking-tight mb-1.5">
+                    <h3 translate="no" className="text-lg font-bold text-gray-900 group-hover:text-nude-700 transition-colors line-clamp-1 tracking-tight mb-1.5">
                       {establishment.name}
                     </h3>
 

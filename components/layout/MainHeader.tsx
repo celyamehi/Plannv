@@ -75,6 +75,8 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
           {/* Menu hamburger - visible uniquement sur mobile */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            data-guide="menu-mobile"
+            aria-label="Menu"
             className="md:hidden p-2 text-gray-600 hover:text-nude-600 transition-colors"
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -83,6 +85,7 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
           {/* Connexion - caché sur mobile */}
           <Link
             href={home || '/login'}
+            data-guide="connexion"
             className="hidden sm:inline-flex text-gray-600 hover:text-nude-600 font-medium transition-colors"
           >
             {home === '/professionals/signup' ? 'Terminer mon inscription' : home ? 'Mon espace' : 'Connexion'}
@@ -91,6 +94,7 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
           {/* Ajouter mon salon - caché sur mobile, visible sur tablette+ */}
           <Link
             href="/professionals/signup"
+            data-guide="ajouter-salon"
             className="hidden sm:inline-flex px-5 py-2.5 bg-gradient-to-r from-nude-600 to-nude-500 text-white rounded-full font-medium hover:shadow-lg hover:shadow-nude-200 hover:scale-105 transition-all duration-300 text-sm"
           >
             Ajouter mon salon

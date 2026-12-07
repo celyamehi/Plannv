@@ -18,6 +18,7 @@ import { ArrowLeft, Building, MapPin, Phone, Mail, Check, Loader2 } from 'lucide
 import LocationPicker from '../../../components/ui/LocationPicker'
 import PhoneInputWithCountry from '../../../components/ui/PhoneInputWithCountry'
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton'
+import GuideTour from '@/components/guide/GuideTour'
 
 export default function ProfessionalSignupPage() {
   const router = useRouter()
@@ -325,6 +326,7 @@ export default function ProfessionalSignupPage() {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
         <AuthTopBar onNavigate={navigate} />
+        <GuideTour tour="inscription-pro" />
         {leaveDialog}
         <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
@@ -467,6 +469,7 @@ export default function ProfessionalSignupPage() {
 
                 <Button 
                   type="submit" 
+                  data-guide="valider"
                   className="w-full bg-gradient-to-r from-nude-600 to-warm-600"
                 >
                   Continuer →
@@ -499,6 +502,7 @@ export default function ProfessionalSignupPage() {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
         <AuthTopBar onNavigate={navigate} />
+        <GuideTour tour="inscription-pro-salon" />
         {leaveDialog}
         <div className="flex items-center justify-center p-4 py-10">
         <div className="w-full max-w-md">
@@ -576,7 +580,7 @@ export default function ProfessionalSignupPage() {
                   </select>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2" data-guide="localisation">
                   <label className="text-sm font-medium">
                     Adresse & Localisation de l'établissement *
                   </label>
@@ -641,7 +645,7 @@ export default function ProfessionalSignupPage() {
                   />
                 )}
 
-                <Button type="submit" className="w-full bg-gradient-to-r from-nude-600 to-warm-600" disabled={loading}>
+                <Button type="submit" data-guide="valider" className="w-full bg-gradient-to-r from-nude-600 to-warm-600" disabled={loading}>
                   {loading ? 'Création du compte...' : 'Créer mon compte professionnel'}
                 </Button>
               </form>

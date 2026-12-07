@@ -27,6 +27,7 @@ import {
 import { Button } from '../ui/button'
 import ProBottomNav from './ProBottomNav'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import GuideTour from '@/components/guide/GuideTour'
 
 interface ProSidebarProps {
   children?: React.ReactNode
@@ -207,6 +208,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           {salon?.slug ? (
             <a
               href={`/establishments/${salon.slug}`}
+              data-guide="pro-voir-page"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-nude-700 hover:underline inline-flex items-center gap-1"
@@ -236,6 +238,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-guide={`nav-${item.href}`}
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
                   className={`relative flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
@@ -305,6 +308,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
 
   return (
     <div className="flex h-screen bg-gray-50">
+      <GuideTour tour="espace-pro" aboveBottomNav />
       {/* Sidebar Desktop */}
       <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-white border-r border-gray-200 transition-all duration-300 hidden lg:flex lg:flex-col flex-shrink-0`}>
         <div className="h-16 flex items-center justify-between px-4 border-b border-gray-100 flex-shrink-0">

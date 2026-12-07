@@ -119,7 +119,7 @@ export default function HeroSectionAlgeria() {
           <div className="bg-white p-3 md:p-4 rounded-2xl shadow-lg border border-gray-200">
             <div className="flex flex-col md:flex-row gap-3">
               {/* Search Input */}
-              <div className="flex-1 flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">
+              <div data-guide="recherche-prestation" className="flex-1 flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">
                 <Search className="w-5 h-5 text-nude-500 mr-3 flex-shrink-0" />
                 <input 
                   type="text" 
@@ -141,9 +141,10 @@ export default function HeroSectionAlgeria() {
               
               {/* City Input avec auto-complétion */}
               <div className="relative flex-1 md:max-w-[280px]">
-                <div className="flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">
+                <div data-guide="ville" className="flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">
                   <button 
                     onClick={handleGeolocation}
+                    data-guide="position"
                     disabled={isLocating}
                     className={`mr-3 flex-shrink-0 transition-colors ${isLocating ? 'animate-spin text-nude-500' : 'text-warm-500 hover:text-nude-600'}`}
                     title="Utiliser ma position"
@@ -213,6 +214,7 @@ export default function HeroSectionAlgeria() {
               {/* Search Button */}
               <button 
                 onClick={handleSearch}
+                data-guide="rechercher"
                 className="px-8 md:px-10 py-4 bg-gradient-to-r from-nude-600 to-nude-500 text-white rounded-2xl font-bold text-lg hover:shadow-lg hover:shadow-nude-200 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300"
               >
                 Rechercher

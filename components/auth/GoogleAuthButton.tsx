@@ -77,6 +77,7 @@ export default function GoogleAuthButton({
   return (
     <button
       type="button"
+      data-guide="google"
       onClick={handleGoogleSignIn}
       disabled={loading}
       className={`w-full flex items-center justify-center gap-3 py-3 px-4 bg-white hover:bg-gray-50 text-gray-700 font-semibold rounded-xl border border-gray-200 hover:border-gray-300 shadow-xs hover:shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed ${className}`}

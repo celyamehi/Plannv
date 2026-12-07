@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase/client'
 import { User, Building, ArrowLeft, Eye, EyeOff, Loader2, Check } from 'lucide-react'
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton'
+import GuideTour from '@/components/guide/GuideTour'
 
 export default function SignupPage() {
   const router = useRouter()
@@ -194,6 +195,7 @@ export default function SignupPage() {
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
         <AuthTopBar onNavigate={navigate} />
+        <GuideTour tour="inscription" />
 
         <main className="flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-4xl">
@@ -208,6 +210,7 @@ export default function SignupPage() {
               {/* Client Card */}
               <button
                 onClick={() => setUserType('client')}
+                data-guide="signup-client"
                 className="bg-white rounded-2xl border-2 border-gray-100 p-8 text-left hover:border-nude-500 hover:shadow-lg transition-all group"
               >
                 <div className="w-14 h-14 bg-nude-100 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-nude-200 transition-colors">
@@ -237,6 +240,7 @@ export default function SignupPage() {
               {/* Professional Card - Redirige vers la page d'inscription pro complète */}
               <Link
                 href="/professionals/signup"
+                data-guide="signup-pro"
                 className="bg-white rounded-2xl border-2 border-gray-100 p-8 text-left hover:border-warm-500 hover:shadow-lg transition-all group block"
               >
                 <div className="w-14 h-14 bg-warm-100 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-warm-200 transition-colors">
@@ -268,7 +272,7 @@ export default function SignupPage() {
             <div className="mt-8 text-center">
               <p className="text-sm text-gray-600">
                 Vous avez déjà un compte ?{' '}
-                <Link href="/login" className="text-nude-600 hover:text-nude-700 font-semibold">
+                <Link href="/login" data-guide="lien-connexion" className="text-nude-600 hover:text-nude-700 font-semibold">
                   Se connecter
                 </Link>
               </p>
@@ -285,6 +289,7 @@ export default function SignupPage() {
       {/* Header */}
       <AuthTopBar onNavigate={navigate} backLabel="Changer de type de compte" onBack={() => setUserType(null)} />
       {leaveDialog}
+      {userType === 'client' && <GuideTour tour="inscription-form" />}
 
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
@@ -465,6 +470,7 @@ export default function SignupPage() {
 
                 <button
                   type="submit"
+                  data-guide="valider"
                   disabled={loading}
                   className={`w-full py-3.5 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
                     userType === 'professional'

@@ -23,6 +23,7 @@ import {
     Clock
 } from 'lucide-react'
 import { Button } from '../ui/button'
+import GuideTour from '@/components/guide/GuideTour'
 
 export default function ClientSidebar({ children }: { children: React.ReactNode }) {
     const router = useRouter()
@@ -139,6 +140,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
 
     return (
         <div className="flex h-screen bg-gray-50">
+            <GuideTour tour="espace-client" aboveBottomNav />
             {/* Sidebar Desktop */}
             <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-white border-r border-gray-200 transition-all duration-300 hidden lg:flex lg:flex-col flex-shrink-0`}>
                 <div className="h-16 flex items-center justify-between px-4 border-b border-gray-100 flex-shrink-0">
@@ -183,6 +185,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                     {sidebarOpen && (
                         <Link
                             href="/client/search"
+                            data-guide="client-reserver"
                             className="mt-3 w-full inline-flex items-center justify-center gap-2 bg-nude-700 hover:bg-nude-800 text-white text-sm font-semibold px-3 py-2 rounded-lg"
                         >
                             <Plus className="w-4 h-4" />
@@ -206,6 +209,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                                         <Link
                                             key={item.href}
                                             href={item.href}
+                                            data-guide={`nav-${item.href}`}
                                             title={sidebarOpen ? undefined : item.label}
                                             className={`relative flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                                                 active ? 'bg-nude-50 text-nude-800 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
@@ -300,6 +304,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    data-guide={`nav-${item.href}`}
                                     className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all duration-200 ${
                                         active
                                             ? "text-nude-600 font-semibold"

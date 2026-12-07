@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase/client'
 import { homePath, safeRedirect } from '@/lib/home-path'
 import { Eye, EyeOff, ArrowLeft, Loader2, User, Building } from 'lucide-react'
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton'
+import GuideTour from '@/components/guide/GuideTour'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -201,6 +202,7 @@ export default function LoginPage() {
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
         <AuthTopBar onNavigate={(href) => router.push(href)} />
+        <GuideTour tour="connexion" />
 
         <main className="flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-3xl">
@@ -215,6 +217,7 @@ export default function LoginPage() {
               {/* Client Card */}
               <button
                 onClick={() => setUserType('client')}
+                data-guide="login-client"
                 className="bg-white rounded-2xl border-2 border-gray-100 p-8 text-left hover:border-nude-400 hover:shadow-lg transition-all group"
               >
                 <div className="w-14 h-14 bg-nude-100 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-nude-200 transition-colors">
@@ -230,6 +233,7 @@ export default function LoginPage() {
               {/* Professional Card */}
               <button
                 onClick={() => setUserType('professional')}
+                data-guide="login-pro"
                 className="bg-white rounded-2xl border-2 border-gray-100 p-8 text-left hover:border-warm-400 hover:shadow-lg transition-all group"
               >
                 <div className="w-14 h-14 bg-warm-100 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-warm-200 transition-colors">
@@ -247,7 +251,7 @@ export default function LoginPage() {
             <div className="mt-8 text-center">
               <p className="text-sm text-gray-600">
                 Pas encore de compte ?{' '}
-                <Link href="/signup" className="text-nude-600 hover:text-nude-700 font-semibold">
+                <Link href="/signup" data-guide="lien-inscription" className="text-nude-600 hover:text-nude-700 font-semibold">
                   S'inscrire
                 </Link>
               </p>
@@ -263,6 +267,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <AuthTopBar onNavigate={(href) => router.push(href)} backLabel="Changer d'espace" onBack={() => setUserType(null)} />
+      <GuideTour tour="connexion-form" />
 
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
@@ -346,13 +351,14 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <Link href="/forgot-password" className="text-sm text-nude-600 hover:text-nude-700 font-medium">
+                <Link href="/forgot-password" data-guide="mdp-oublie" className="text-sm text-nude-600 hover:text-nude-700 font-medium">
                   Mot de passe oublié ?
                 </Link>
               </div>
 
               <button
                 type="submit"
+                data-guide="valider"
                 disabled={submitting}
                 className="w-full py-3.5 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-gradient-to-r from-nude-600 to-nude-500 focus:ring-nude-400 hover:shadow-lg hover:shadow-nude-200"
               >

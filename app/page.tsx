@@ -6,6 +6,7 @@ import VillesSection from '@/components/home/VillesSection'
 import HowItWorksSection from '@/components/home/HowItWorksSection'
 import ProfessionalsSection from '@/components/home/ProfessionalsSection'
 import TopRatedSalonsSection from '@/components/home/TopRatedSalonsSection'
+import GuideTour from '@/components/guide/GuideTour'
 
 export default function Home() {
   return (
@@ -28,6 +29,7 @@ export default function Home() {
 
       {/* Footer */}
       <SiteFooter />
+      <GuideTour tour="accueil" />
     </main>
   )
 }

@@ -63,6 +63,7 @@ export default function ProBottomNav({ onOpenMenu }: ProBottomNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              data-guide={`nav-${item.href}`}
               title={item.fullLabel}
               className={`flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl transition-all duration-200 ${
                 active
@@ -95,6 +96,7 @@ export default function ProBottomNav({ onOpenMenu }: ProBottomNavProps) {
         <button
           type="button"
           onClick={onOpenMenu}
+          data-guide="pro-menu"
           title="Toutes les pages"
           className="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-gray-500 hover:text-nude-600 active:scale-95 transition-all duration-200 cursor-pointer"
         >

@@ -123,8 +123,11 @@ export default function ServicesPage() {
     if (!establishmentId) return
 
     // Utiliser la catégorie personnalisée si "Autres" est sélectionné et qu'un nom est fourni
-    const finalCategory = formData.category === 'Autres' && customCategory.trim() 
-      ? customCategory.trim() 
+    const typed = customCategory.trim()
+    // Si la catégorie tapée existe déjà (même avec d'autres majuscules), on réutilise l'existante
+    const existing = typed ? availableCategories.find((c) => c.toLowerCase() === typed.toLowerCase()) : undefined
+    const finalCategory = formData.category === 'Autres' && typed
+      ? (existing || typed)
       : formData.category
 
     const promo = promoPrice.trim() === '' ? null : parseFloat(promoPrice)
@@ -254,7 +257,12 @@ export default function ServicesPage() {
     return acc
   }, {} as Record<string, Service[]>)
 
-  const availableCategories = CATEGORIES_BY_TYPE[establishmentCategory] || ['Autres']
+  const baseCategories = CATEGORIES_BY_TYPE[establishmentCategory] || ['Autres']
+  // Catégories personnalisées déjà créées par le salon : proposées directement dans la liste
+  const customCategories = Array.from(
+    new Set(services.map((s) => (s.category || '').trim()).filter((c) => c && !baseCategories.includes(c)))
+  ).sort((a, b) => a.localeCompare(b, 'fr'))
+  const availableCategories = [...baseCategories.filter((c) => c !== 'Autres'), ...customCategories, 'Autres']
 
   return (
     <ProSidebar>
@@ -437,7 +445,7 @@ export default function ServicesPage() {
                       required
                     >
                       {availableCategories.map((cat) => (
-                        <option key={cat} value={cat}>{cat}</option>
+                        <option key={cat} value={cat}>{cat === 'Autres' ? 'Autres / nouvelle catégorie…' : cat}</option>
                       ))}
                     </select>
                   </div>
@@ -456,7 +464,7 @@ export default function ServicesPage() {
                       placeholder="Ex: Soins spéciaux, Forfaits, etc."
                     />
                     <p className="text-xs text-gray-500 mt-1">
-                      Laissez vide pour utiliser "Autres" comme catégorie
+                      Laissez vide pour utiliser "Autres". Une fois créée, la catégorie apparaîtra directement dans la liste.
                     </p>
                   </div>
                 )}

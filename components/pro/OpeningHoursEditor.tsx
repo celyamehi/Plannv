@@ -1,6 +1,9 @@
 'use client'
 
 // Horaires d'ouverture du salon, jour par jour (semaine algérienne : samedi en premier).
+import TimeInput from './TimeInput'
+import BulkHoursPanel from './BulkHoursPanel'
+
 // Format enregistré : { samedi: { open: '09:00', close: '18:00', closed: false }, ... }
 
 export type DayKey = 'samedi' | 'dimanche' | 'lundi' | 'mardi' | 'mercredi' | 'jeudi' | 'vendredi'
@@ -54,15 +57,22 @@ export function openingHoursError(h: OpeningHours): string | null {
 export default function OpeningHoursEditor({ value, onChange }: { value: OpeningHours; onChange: (v: OpeningHours) => void }) {
   const set = (key: DayKey, patch: Partial<OpeningHours[DayKey]>) => onChange({ ...value, [key]: { ...value[key], ...patch } })
 
-  const copySaturdayToAll = () => {
-    const ref = value.samedi
+  const applyToDays = (keys: string[], open: string, close: string) => {
     const next = { ...value }
-    for (const d of WEEK_DZ) if (!next[d.key].closed) next[d.key] = { ...next[d.key], open: ref.open, close: ref.close }
+    for (const k of keys as DayKey[]) next[k] = { open, close, closed: false }
     onChange(next)
   }
+  const firstOpen = WEEK_DZ.find((d) => !value[d.key].closed)
 
   return (
     <div className="space-y-2">
+      <BulkHoursPanel
+        days={WEEK_DZ}
+        initialSelected={WEEK_DZ.filter((d) => !value[d.key].closed).map((d) => d.key)}
+        initialOpen={firstOpen ? value[firstOpen.key].open : '09:00'}
+        initialClose={firstOpen ? value[firstOpen.key].close : '18:00'}
+        onApply={applyToDays}
+      />
       {WEEK_DZ.map((d) => {
         const s = value[d.key]
         return (
@@ -80,29 +90,14 @@ export default function OpeningHoursEditor({ value, onChange }: { value: Opening
               <span className="text-sm text-gray-400">Fermé</span>
             ) : (
               <div className="flex items-center gap-2">
-                <input
-                  type="time"
-                  value={s.open}
-                  onChange={(e) => set(d.key, { open: e.target.value })}
-                  className="px-2 py-1.5 border border-gray-200 rounded-lg text-sm"
-                  aria-label={`${d.label} ouverture`}
-                />
+                <TimeInput value={s.open} onChange={(v) => set(d.key, { open: v })} ariaLabel={`${d.label} ouverture`} />
                 <span className="text-gray-400 text-sm">à</span>
-                <input
-                  type="time"
-                  value={s.close}
-                  onChange={(e) => set(d.key, { close: e.target.value })}
-                  className="px-2 py-1.5 border border-gray-200 rounded-lg text-sm"
-                  aria-label={`${d.label} fermeture`}
-                />
+                <TimeInput value={s.close} onChange={(v) => set(d.key, { close: v })} ariaLabel={`${d.label} fermeture`} />
               </div>
             )}
           </div>
         )
       })}
-      <button type="button" onClick={copySaturdayToAll} className="text-xs text-nude-700 underline">
-        Appliquer les horaires du samedi à tous les jours ouverts
-      </button>
     </div>
   )
 }

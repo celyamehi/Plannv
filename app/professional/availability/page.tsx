@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Loader2, Calendar, Clock, Shield, Trash2 } from "lucide-react"
+import TimeInput from "@/components/pro/TimeInput"
+import BulkHoursPanel from "@/components/pro/BulkHoursPanel"
 
 interface StaffMember {
   id: string
@@ -171,8 +173,21 @@ export default function AvailabilityPage() {
     }))
   }
 
+  const applyToDays = (keys: string[], start: string, end: string) => {
+    setSchedule((prev) => {
+      const next = { ...prev }
+      for (const k of keys) next[Number(k)] = { enabled: true, start, end }
+      return next
+    })
+  }
+
   const handleSaveSchedule = async () => {
     if (!selectedStaffId) return
+    const wrong = DAYS.find((d) => schedule[d.value]?.enabled && schedule[d.value].start >= schedule[d.value].end)
+    if (wrong) {
+      toast.error(`${wrong.label} : l'heure de fin doit être après l'heure de début`)
+      return
+    }
     setSavingSchedule(true)
     try {
       const rows = DAYS.map((day) => ({
@@ -305,6 +320,12 @@ export default function AvailabilityPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <BulkHoursPanel
+                key={selectedStaffId}
+                days={DAYS.map((d) => ({ key: String(d.value), label: d.label }))}
+                initialSelected={DAYS.filter((d) => schedule[d.value]?.enabled).map((d) => String(d.value))}
+                onApply={applyToDays}
+              />
               {DAYS.map((day) => (
                 <div
                   key={day.value}
@@ -326,18 +347,18 @@ export default function AvailabilityPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Input
-                      type="time"
+                    <TimeInput
                       value={schedule[day.value]?.start}
                       disabled={!schedule[day.value]?.enabled}
-                      onChange={(e) => handleScheduleChange(day.value, "start", e.target.value)}
+                      onChange={(v) => handleScheduleChange(day.value, "start", v)}
+                      ariaLabel={`${day.label} début`}
                     />
                     <span className="text-sm text-gray-500">à</span>
-                    <Input
-                      type="time"
+                    <TimeInput
                       value={schedule[day.value]?.end}
                       disabled={!schedule[day.value]?.enabled}
-                      onChange={(e) => handleScheduleChange(day.value, "end", e.target.value)}
+                      onChange={(v) => handleScheduleChange(day.value, "end", v)}
+                      ariaLabel={`${day.label} fin`}
                     />
                   </div>
                 </div>

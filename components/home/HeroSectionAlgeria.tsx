@@ -98,10 +98,20 @@ export default function HeroSectionAlgeria() {
           <p className="text-sm font-semibold uppercase tracking-wider text-nude-700 mb-5">
             Réservation beauté en ligne · Algérie
           </p>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 tracking-tight leading-tight">
+          <h1 className="not-ar text-4xl md:text-6xl lg:text-7xl font-bold mb-6 tracking-tight leading-tight">
             Réservez vos rendez-vous beauté{' '}
             <span className="text-nude-700">partout en Algérie</span>
             <span className="block text-3xl md:text-4xl lg:text-5xl mt-2 text-gray-700">24h/24</span>
+          </h1>
+          {/* Version arabe écrite à la main : Google Traduction mélangeait l'ordre des morceaux */}
+          <h1
+            translate="no"
+            lang="ar"
+            dir="rtl"
+            className="notranslate ar-only text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-snug"
+          >
+            احجزي مواعيدكِ للتجميل <span className="text-nude-700">في كل أنحاء الجزائر</span>
+            <span className="block text-3xl md:text-4xl lg:text-5xl mt-2 text-gray-700">24/24 ساعة</span>
           </h1>
           <p className="text-lg md:text-xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
             Coiffeur, barbier, institut, spa ou médecine esthétique : choisissez votre créneau
@@ -120,7 +130,7 @@ export default function HeroSectionAlgeria() {
             <div className="flex flex-col md:flex-row gap-3">
               {/* Search Input */}
               <div data-guide="recherche-prestation" className="flex-1 flex items-center px-5 py-4 bg-gray-50 rounded-2xl border border-gray-100 focus-within:border-nude-300 focus-within:ring-4 focus-within:ring-nude-50 focus-within:bg-white transition-all duration-300">
-                <Search className="w-5 h-5 text-nude-500 mr-3 flex-shrink-0" />
+                <Search className="w-5 h-5 text-nude-500 me-3 flex-shrink-0" />
                 <input 
                   type="text" 
                   value={searchQuery}
@@ -132,7 +142,7 @@ export default function HeroSectionAlgeria() {
                 {searchQuery && (
                   <button 
                     onClick={() => setSearchQuery('')}
-                    className="ml-2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="ms-2 text-gray-400 hover:text-gray-600 transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -146,7 +156,7 @@ export default function HeroSectionAlgeria() {
                     onClick={handleGeolocation}
                     data-guide="position"
                     disabled={isLocating}
-                    className={`mr-3 flex-shrink-0 transition-colors ${isLocating ? 'animate-spin text-nude-500' : 'text-warm-500 hover:text-nude-600'}`}
+                    className={`me-3 flex-shrink-0 transition-colors ${isLocating ? 'animate-spin text-nude-500' : 'text-warm-500 hover:text-nude-600'}`}
                     title="Utiliser ma position"
                   >
                     <MapPin className="w-5 h-5" />
@@ -172,7 +182,7 @@ export default function HeroSectionAlgeria() {
                         setCityQuery('')
                         setUserLocation(null)
                       }}
-                      className="ml-2 text-gray-400 hover:text-gray-600 transition-colors"
+                      className="ms-2 text-gray-400 hover:text-gray-600 transition-colors"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -192,7 +202,7 @@ export default function HeroSectionAlgeria() {
                         onClick={() => selectCity(city)}
                         className="w-full px-5 py-3 text-left hover:bg-nude-50 text-gray-700 hover:text-nude-600 transition-colors flex items-center"
                       >
-                        <MapPin className="w-4 h-4 text-gray-400 mr-2" />
+                        <MapPin className="w-4 h-4 text-gray-400 me-2" />
                         {city}
                       </button>
                     ))}
@@ -203,7 +213,7 @@ export default function HeroSectionAlgeria() {
                         onClick={() => selectCity(cityQuery)}
                         className="w-full px-5 py-3 text-left hover:bg-nude-50 flex items-center border-t border-gray-100"
                       >
-                        <MapPin className="w-4 h-4 text-nude-500 mr-2" />
+                        <MapPin className="w-4 h-4 text-nude-500 me-2" />
                         <span className="text-nude-600 font-medium">Utiliser "{cityQuery}"</span>
                       </button>
                     )}

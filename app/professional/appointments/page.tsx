@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { supabase } from '../../../lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
+import TimeInput from '../../../components/pro/TimeInput'
 import ProSidebar from '../../../components/layout/ProSidebar'
 import { buildReminderMessage, buildWhatsAppLink } from '../../../lib/whatsapp'
 import {
@@ -96,7 +97,7 @@ interface StaffTimeOff {
 
 interface TimeSlot {
   time: string
-  staffAppointments: { [staffId: string]: Appointment | null }
+  staffAppointments: { [staffId: string]: Appointment[] }
 }
 
 function timeToMinutes(time: string) {
@@ -104,12 +105,14 @@ function timeToMinutes(time: string) {
   return hours * 60 + minutes
 }
 
-const ensureStaffAvailability = async (
+// Renvoie un avertissement si le RDV tombe hors des horaires du collaborateur (jour off, congé, soirée…),
+// ou null si tout va bien. Le salon peut passer outre : ses horaires ne servent qu'aux réservations en ligne.
+const staffAvailabilityWarning = async (
   staffId: string,
   date: string,
   startTime: string,
   endTime: string
-) => {
+): Promise<string | null> => {
   const targetDate = new Date(`${date}T00:00:00`)
   const dayOfWeek = targetDate.getDay()
 
@@ -129,7 +132,7 @@ const ensureStaffAvailability = async (
   )
 
   if (activeSlots.length === 0) {
-    throw new Error("Ce collaborateur n'est pas disponible ce jour-là.")
+    return "Ce collaborateur ne travaille pas ce jour-là d'après ses disponibilités."
   }
 
   const { data: timeOffData, error: timeOffError } = await supabase
@@ -147,7 +150,7 @@ const ensureStaffAvailability = async (
   })
 
   if (isBlocked) {
-    throw new Error('Cette date est bloquée pour ce collaborateur.')
+    return 'Cette date est bloquée (congé / absence) pour ce collaborateur.'
   }
 
   const startMinutes = timeToMinutes(startTime)
@@ -160,8 +163,9 @@ const ensureStaffAvailability = async (
   })
 
   if (!fitsInAvailability) {
-    throw new Error("L'horaire choisi est en dehors des disponibilités du collaborateur.")
+    return "Cette heure est en dehors des horaires du collaborateur."
   }
+  return null
 }
 
 function ProAppointmentsContent() {
@@ -368,47 +372,32 @@ function ProAppointmentsContent() {
     }
 
     const slots: TimeSlot[] = []
-    for (let hour = 8; hour < 20; hour++) {
+    // De 8h à 20h, élargi si un RDV commence plus tôt ou finit plus tard (ex. clientes du soir)
+    let firstHour = 8
+    let lastHour = 20
+    appointments.forEach(apt => {
+      if (!apt.start_time) return
+      const start = timeToMinutes(apt.start_time)
+      const end = apt.end_time ? timeToMinutes(apt.end_time) : start + 30
+      firstHour = Math.min(firstHour, Math.floor(start / 60))
+      lastHour = Math.max(lastHour, Math.min(24, Math.ceil(end / 60)))
+    })
+    for (let hour = firstHour; hour < lastHour; hour++) {
       for (let minute = 0; minute < 60; minute += 15) { // Créneaux de 15 minutes
         const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
-        const staffAppointments: { [staffId: string]: Appointment | null } = {}
+        const staffAppointments: { [staffId: string]: Appointment[] } = {}
 
         staff.forEach(member => {
-          // Vérifier si le créneau est disponible pour ce collaborateur
-          const isTimeSlotAvailable = isTimeSlotAvailableForStaff(
-            time,
-            member.id,
-            appointments,
-            allServices
+          // Tous les RDV en cours à cette heure (le salon peut en placer plusieurs au même moment)
+          staffAppointments[member.id] = appointments.filter(apt =>
+            apt.staff_member_id === member.id && isTimeInAppointment(time, apt, allServices)
           )
-
-          if (!isTimeSlotAvailable) {
-            // Si le créneau n'est pas disponible, trouver le RDV qui cause le conflit
-            const conflictingAppointment = appointments.find(apt => {
-              return apt.staff_member_id === member.id && isTimeInAppointment(time, apt, allServices)
-            })
-            staffAppointments[member.id] = conflictingAppointment || null
-          } else {
-            staffAppointments[member.id] = null
-          }
         })
         slots.push({ time, staffAppointments })
       }
     }
     console.log('✅ Créneaux générés:', slots.length)
     setTimeSlots(slots)
-  }
-
-  const isTimeSlotAvailableForStaff = (
-    time: string,
-    staffId: string,
-    appointments: Appointment[],
-    services: Service[]
-  ) => {
-    const conflictingAppointment = appointments.find(apt => {
-      return apt.staff_member_id === staffId && isTimeInAppointment(time, apt, services)
-    })
-    return !conflictingAppointment
   }
 
   const isTimeInAppointment = (time: string, appointment: Appointment, services: Service[]) => {
@@ -466,58 +455,33 @@ function ProAppointmentsContent() {
     setNewAppointmentData({ ...newAppointmentData, staff_member_id: staffId })
   }
 
-  const checkTimeConflict = async (staffId: string, date: string, startTime: string, endTime: string) => {
+  // Renvoie le RDV qui occupe déjà ce créneau (texte lisible), ou null si le créneau est libre
+  const checkTimeConflict = async (staffId: string, date: string, startTime: string, endTime: string, ignoreId?: string): Promise<string | null> => {
     try {
-      // Récupérer tous les rendez-vous du collaborateur pour cette date
       const { data: existingAppointments, error } = await supabase
         .from('appointments')
-        .select('start_time, end_time')
+        .select('id, start_time, end_time, guest_name')
         .eq('staff_member_id', staffId)
         .eq('appointment_date', date)
         .in('status', ['pending', 'confirmed', 'partial_paid', 'paid'])
 
       if (error) throw error
 
-      if (!existingAppointments || existingAppointments.length === 0) {
-        return false // Pas de conflit
-      }
-
-      // Convertir les heures en minutes pour faciliter la comparaison
       const newStart = timeToMinutes(startTime)
       const newEnd = timeToMinutes(endTime)
-
-      console.log('🔍 Vérification des conflits:', {
-        newStart,
-        newEnd,
-        existingAppointments: existingAppointments.length
-      })
-
-      // Vérifier chaque rendez-vous existant
-      for (const apt of existingAppointments) {
+      for (const apt of existingAppointments || []) {
+        if (ignoreId && apt.id === ignoreId) continue
         const existingStart = timeToMinutes(apt.start_time)
-        const existingEnd = timeToMinutes(apt.end_time)
-
-        console.log('📅 Comparaison avec RDV existant:', {
-          existing: { start: existingStart, end: existingEnd },
-          new: { start: newStart, end: newEnd }
-        })
-
-        // Vérifier s'il y a chevauchement
-        if (
-          (newStart < existingEnd && newEnd > existingStart) ||
-          (newStart === existingStart) ||
-          (newEnd === existingEnd)
-        ) {
-          console.log('❌ Conflit détecté!')
-          return true // Conflit trouvé
+        const existingEnd = apt.end_time ? timeToMinutes(apt.end_time) : existingStart + 30
+        if (newStart < existingEnd && newEnd > existingStart) {
+          const who = apt.guest_name ? `${apt.guest_name}, ` : ''
+          return `${who}${apt.start_time.slice(0, 5)} – ${(apt.end_time || apt.start_time).slice(0, 5)}`
         }
       }
-
-      console.log('✅ Aucun conflit')
-      return false // Pas de conflit
+      return null
     } catch (error) {
       console.error('Erreur vérification conflit:', error)
-      return false // En cas d'erreur, permettre la création (à améliorer)
+      return null
     }
   }
 
@@ -583,24 +547,37 @@ function ProAppointmentsContent() {
 
       console.log('🕐 Heures calculées:', { startTime, endTime, serviceDuration: service?.duration })
 
-      await ensureStaffAvailability(
+      const outsideHours = await staffAvailabilityWarning(
         newAppointmentData.staff_member_id,
         newAppointmentData.appointment_date,
         startTime,
         endTime
       )
+      if (outsideHours && !confirm(`${outsideHours}
 
-      // En mode édition, vérifier les conflits en excluant le RDV actuel
-      if (!isEditMode) {
-        const hasConflict = await checkTimeConflict(
+Ajouter quand même ce rendez-vous ? (pratique pour une cliente reçue le soir ou un jour de repos ; ces heures ne seront pas proposées en ligne)`)) {
+        return
+      }
+
+      // Créneau déjà occupé : le salon peut quand même ajouter un RDV à la même heure (après confirmation).
+      // Les réservations en ligne des clientes, elles, restent bloquées par la base de données.
+      const slotChanged = !isEditMode || !editingAppointment
+        || editingAppointment.appointment_date !== newAppointmentData.appointment_date
+        || editingAppointment.start_time.slice(0, 5) !== startTime.slice(0, 5)
+        || editingAppointment.staff_member_id !== newAppointmentData.staff_member_id
+        || editingAppointment.service_id !== newAppointmentData.service_id
+      if (slotChanged) {
+        const conflict = await checkTimeConflict(
           newAppointmentData.staff_member_id,
           newAppointmentData.appointment_date,
           startTime,
-          endTime
+          endTime,
+          editingAppointment?.id
         )
+        if (conflict && !confirm(`Ce créneau est déjà occupé (${conflict}).
 
-        if (hasConflict) {
-          throw new Error('Ce créneau horaire est déjà pris pour ce collaborateur. Veuillez choisir une autre heure.')
+Ajouter quand même ce rendez-vous à la même heure ?`)) {
+          return
         }
       }
 
@@ -1412,13 +1389,17 @@ function ProAppointmentsContent() {
                           <tr key={slot.time}>
                             <td className="border p-2 text-sm font-medium">{slot.time}</td>
                             {(filterStaff === 'all' ? staffMembers : staffMembers.filter(s => s.id === filterStaff)).map((staff) => {
-                              const apt = slot.staffAppointments[staff.id]
+                              const apts = slot.staffAppointments[staff.id] || []
                               return (
                                 <td key={staff.id} className="border p-1">
-                                  {apt ? (
-                                    <div className={`p-2 rounded text-white text-xs cursor-pointer ${staff.color}`} onClick={() => { setSelectedAppointment(apt); setShowAppointmentDetails(true) }}>
-                                      <div className="font-semibold">{getClientName(apt)}</div>
-                                      <div className="opacity-90">{apt.services?.name}</div>
+                                  {apts.length > 0 ? (
+                                    <div className="flex gap-1">
+                                      {apts.map((apt) => (
+                                        <div key={apt.id} className={`flex-1 min-w-0 p-2 rounded text-white text-xs cursor-pointer ${staff.color}`} onClick={() => { setSelectedAppointment(apt); setShowAppointmentDetails(true) }}>
+                                          <div className="font-semibold truncate">{getClientName(apt)}</div>
+                                          <div className="opacity-90 truncate">{apt.services?.name}</div>
+                                        </div>
+                                      ))}
                                     </div>
                                   ) : <div className="h-12"></div>}
                                 </td>
@@ -1607,15 +1588,14 @@ function ProAppointmentsContent() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Heure *</label>
-                    <input
-                      type="time"
-                      value={newAppointmentData.start_time}
-                      onChange={(e) => setNewAppointmentData({ ...newAppointmentData, start_time: e.target.value })}
-                      className="w-full px-4 py-2 border rounded-lg"
-                      step="900" // Permet les quarts d'heure (15 minutes)
+                    <TimeInput
+                      value={newAppointmentData.start_time ? newAppointmentData.start_time.slice(0, 5) : ''}
+                      onChange={(v) => setNewAppointmentData({ ...newAppointmentData, start_time: v })}
+                      ariaLabel="Heure du rendez-vous"
+                      className="w-full px-4 py-2 text-left"
                     />
                     <p className="text-xs text-gray-500 mt-1">
-                      Choisissez n'importe quelle heure (ex: 10h15, 10h45)
+                      Tapez l&apos;heure (ex. 10h15, 1045). Un créneau déjà pris reste possible : on vous demandera confirmation.
                     </p>
                   </div>
                 </div>

@@ -1,0 +1,16 @@
+name: Rappels de rendez-vous
+
+on:
+  schedule:
+    # Chaque jour à 17h UTC = 18h à Alger
+    - cron: '0 17 * * *'
+  workflow_dispatch:
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer les rappels de demain
+        run: |
+          curl -fsS -X POST "https://www.kalendo.space/api/cron/reminders" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

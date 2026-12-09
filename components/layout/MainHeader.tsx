@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { homePath } from "@/lib/home-path"
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import NotificationBell from '@/components/notifications/NotificationBell'
 
 interface MainHeaderProps {
   transparent?: boolean
@@ -71,6 +72,7 @@ export default function MainHeader({ transparent = false }: MainHeaderProps) {
 
         {/* Actions */}
         <div className="flex items-center space-x-3">
+          {home && <NotificationBell />}
           <LanguageSwitcher />
           {/* Menu hamburger - visible uniquement sur mobile */}
           <button

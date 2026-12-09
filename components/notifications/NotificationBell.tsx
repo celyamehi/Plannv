@@ -1,0 +1,115 @@
+'use client'
+
+// Cloche de notifications : nouvelles réservations (salon) et rappels de rendez-vous (cliente).
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { Bell } from 'lucide-react'
+import { supabase } from '@/lib/supabase/client'
+
+type Notif = {
+  id: string
+  kind: 'new_booking' | 'reminder'
+  title: string
+  body: string | null
+  link: string | null
+  read_at: string | null
+  created_at: string
+}
+
+export default function NotificationBell() {
+  const [items, setItems] = useState<Notif[]>([])
+  const [open, setOpen] = useState(false)
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  const load = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return
+    // Crée le rappel « demain » si la cliente a un rendez-vous (sans effet pour les salons)
+    fetch('/api/notifications/reminders', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    }).catch(() => {})
+    const { data } = await supabase
+      .from('notifications')
+      .select('id, kind, title, body, link, read_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(20)
+    setItems((data as Notif[]) || [])
+  }, [])
+
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 2 * 60 * 1000)
+    return () => clearInterval(timer)
+  }, [load])
+
+  // Fermer le panneau en cliquant ailleurs
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [open])
+
+  const unread = items.filter((n) => !n.read_at).length
+
+  const toggle = async () => {
+    const next = !open
+    setOpen(next)
+    if (next && unread > 0) {
+      const now = new Date().toISOString()
+      await supabase.from('notifications').update({ read_at: now }).is('read_at', null)
+      setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })))
+    }
+  }
+
+  return (
+    <div ref={boxRef} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label="Notifications"
+        className="relative p-2 rounded-full text-gray-600 hover:bg-gray-100"
+      >
+        <Bell className="w-5 h-5" />
+        {unread > 0 && (
+          <span className="absolute -top-0.5 -end-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-nude-700 text-white text-[10px] font-bold flex items-center justify-center">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute end-0 top-full mt-2 w-80 max-w-[90vw] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 text-sm font-semibold text-gray-800">Notifications</div>
+          <div className="max-h-96 overflow-y-auto">
+            {items.length === 0 ? (
+              <p className="px-4 py-6 text-sm text-gray-500 text-center">Rien pour le moment.</p>
+            ) : (
+              items.map((n) => {
+                const content = (
+                  <>
+                    <p className={`text-sm ${n.read_at ? 'text-gray-600' : 'text-gray-900 font-semibold'}`}>{n.title}</p>
+                    {n.body && <p className="text-xs text-gray-500 mt-0.5">{n.body}</p>}
+                    <p className="text-[11px] text-gray-400 mt-1">
+                      {new Date(n.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </>
+                )
+                return n.link ? (
+                  <Link key={n.id} href={n.link} onClick={() => setOpen(false)} className="block px-4 py-3 border-b border-gray-50 hover:bg-gray-50">
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={n.id} className="px-4 py-3 border-b border-gray-50">{content}</div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

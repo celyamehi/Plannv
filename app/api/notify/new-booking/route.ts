@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServiceClient, SITE_URL } from '@/lib/server/supabase-admin'
 import { sendEmail, emailLayout, escapeHtml } from '@/lib/email/send'
+import { createNotification } from '@/lib/server/notifications'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,23 @@ export async function POST(request: NextRequest) {
     .eq('id', apts[0].establishment_id)
     .single()
   if (!salon?.owner_id) return NextResponse.json({ ok: true, sent: false })
+  // Notification dans l'application (cloche), même si l'email ne part pas
+  const first = apts[0]
+  let bellName = first.guest_name || 'Une cliente'
+  if (first.client_id) {
+    const { data: c } = await admin.from('profiles').select('full_name').eq('id', first.client_id).single()
+    if (c?.full_name) bellName = c.full_name
+  }
+  const bellDate = new Date(first.appointment_date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  await createNotification(admin, {
+    userId: salon.owner_id,
+    kind: 'new_booking',
+    title: `Nouvelle réservation : ${bellName}`,
+    body: `${bellDate} à ${String(first.start_time).slice(0, 5)}`,
+    link: '/professional/appointments',
+    appointmentId: first.id,
+  })
+
   const { data: owner } = await admin.from('profiles').select('email, full_name').eq('id', salon.owner_id).single()
   if (!owner?.email) return NextResponse.json({ ok: true, sent: false })
 

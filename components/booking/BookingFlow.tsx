@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { Check, Plus } from 'lucide-react'
+import { Calendar as CalendarIcon, Check, Clock, Plus } from 'lucide-react'
 import { BookingCalendar } from '@/components/booking/calendar'
 import BookingConfirmationStep from '@/components/booking/BookingConfirmationStep'
 import { Button } from '@/components/ui/button'
@@ -433,7 +433,7 @@ export default function BookingFlow({
       {/* ============ 4. CONFIRMATION ============ */}
       {step === 4 && date && time && prestations.length > 0 && (
         <section className="space-y-6">
-          <h2 className="text-xl font-bold text-gray-900">Confirmez votre réservation</h2>
+          <h2 className="text-xl font-bold text-gray-900">4. Récapitulatif</h2>
 
           {!isLoggedIn ? (
             <BookingConfirmationStep
@@ -448,69 +448,104 @@ export default function BookingFlow({
               onSuccess={finish}
             />
           ) : (
-            <>
-              <div className="rounded-2xl bg-white border border-gray-200 p-5 space-y-4">
-                <div className="space-y-3">
+            <div className="grid gap-6 lg:grid-cols-3">
+              {/* Détail des prestations, date et heure */}
+              <div className="lg:col-span-2 space-y-4">
+                <div className="rounded-2xl bg-white border border-gray-200 divide-y divide-gray-100">
                   {prestations.map((p) => (
-                    <div key={p.service.id} className="flex justify-between gap-3 text-sm">
-                      <div className="min-w-0">
+                    <div key={p.service.id} className="p-5 flex justify-between gap-4">
+                      <div className="min-w-0 space-y-1.5">
                         <p className="font-semibold text-gray-900">{p.service.name}</p>
-                        <p className="text-gray-500">
-                          avec {p.staff.first_name} {p.staff.last_name} · {p.service.duration} min
+                        <p className="flex items-center gap-1.5 text-sm text-gray-500">
+                          <Clock className="w-4 h-4" />
+                          {p.service.duration} min · avec {p.staff.first_name} {p.staff.last_name}
                         </p>
                       </div>
-                      <span className="shrink-0 font-medium text-gray-900">{formatDA(p.service.price)}</span>
+                      <span className="shrink-0 font-semibold text-gray-900">{formatDA(p.service.price)}</span>
                     </div>
                   ))}
+
+                  <div className="p-5 space-y-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-900 capitalize">
+                        <CalendarIcon className="w-4 h-4" />
+                        {format(date, 'EEEE d MMMM', { locale: fr })} à {time}
+                      </span>
+                      <button type="button" onClick={() => setStep(3)} className="text-sm font-semibold text-nude-700 underline underline-offset-2">
+                        Modifier
+                      </button>
+                    </div>
+                    {!editing && (
+                      <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-2 text-sm font-semibold text-nude-700 hover:text-nude-800">
+                        <Plus className="w-4 h-4" />
+                        Ajouter une prestation à la suite
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex justify-between border-t border-gray-200 pt-3 font-semibold">
-                  <span>Total</span>
-                  <span>
-                    {totalDuration} min · {formatDA(totalPrice)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center gap-3 text-sm border-t border-gray-200 pt-3">
-                  <span className="capitalize text-gray-900">
-                    {format(date, 'EEEE d MMMM yyyy', { locale: fr })} à {time}
-                  </span>
-                  <button type="button" onClick={() => setStep(3)} className="text-nude-700 font-semibold underline underline-offset-2">
-                    Modifier
-                  </button>
-                </div>
-                {!editing && (
-                  <button type="button" onClick={() => setStep(1)} className="text-sm font-semibold text-nude-700 underline underline-offset-2">
-                    Ajouter une prestation à la suite
-                  </button>
+
+                {!profilePhone && (
+                  <div>
+                    <label htmlFor="booking-phone" className="block text-sm font-medium mb-2">
+                      Votre numéro de téléphone *
+                    </label>
+                    <input
+                      id="booking-phone"
+                      type="tel"
+                      placeholder="0551 23 45 67"
+                      value={phoneInput}
+                      onChange={(e) => setPhoneInput(e.target.value)}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Le salon l&apos;utilise pour confirmer et vous envoyer un rappel WhatsApp.</p>
+                  </div>
                 )}
+
+                {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
+
+                <Button type="button" variant="outline" onClick={() => setStep(3)} className="rounded-full px-6">
+                  Précédent
+                </Button>
               </div>
 
-              {!profilePhone && (
-                <div>
-                  <label htmlFor="booking-phone" className="block text-sm font-medium mb-2">
-                    Votre numéro de téléphone *
-                  </label>
-                  <input
-                    id="booking-phone"
-                    type="tel"
-                    placeholder="0551 23 45 67"
-                    value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-nude-500"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Le salon l&apos;utilise pour confirmer et vous envoyer un rappel WhatsApp.</p>
+              {/* Récapitulatif : reste visible pendant la lecture */}
+              <aside className="h-fit rounded-2xl bg-white border border-gray-200 p-5 space-y-4 lg:sticky lg:top-6">
+                <div className="flex justify-between items-baseline">
+                  <h3 className="font-bold text-gray-900">Récapitulatif</h3>
+                  <span className="text-xs text-gray-500">
+                    {prestations.length} prestation{prestations.length > 1 ? 's' : ''}
+                  </span>
                 </div>
-              )}
-
-              {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
-
-              <StepFooter
-                onBack={() => setStep(3)}
-                nextLabel={submitting ? 'Traitement...' : editing ? 'Mettre à jour le rendez-vous' : 'Confirmer la réservation'}
-                nextDisabled={submitting}
-                onNext={confirm}
-                large
-              />
-            </>
+                <div className="space-y-3 text-sm">
+                  {prestations.map((p) => (
+                    <div key={p.service.id} className="flex justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{p.service.name}</p>
+                        <p className="text-gray-500">
+                          {p.service.duration} min · {p.staff.first_name}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-gray-900">{formatDA(p.service.price)}</span>
+                    </div>
+                  ))}
+                  <p className="text-gray-500 capitalize">
+                    {format(date, 'EEE d MMM', { locale: fr })} · {time}
+                  </p>
+                </div>
+                <div className="flex justify-between items-baseline border-t border-gray-200 pt-4">
+                  <span className="font-semibold text-gray-900">Total</span>
+                  <span className="text-lg font-extrabold text-gray-900">{formatDA(totalPrice)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={confirm}
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-gray-900 hover:bg-black disabled:opacity-60 py-4 text-base font-bold text-white"
+                >
+                  {submitting ? 'Traitement...' : editing ? 'Mettre à jour' : 'Réserver'}
+                </button>
+              </aside>
+            </div>
           )}
         </section>
       )}

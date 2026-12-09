@@ -1,5 +1,6 @@
 'use client'
 
+import NotificationBell from '@/components/notifications/NotificationBell'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -326,6 +327,9 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           </button>
         </div>
 
+        <div className="px-4 pt-3 flex justify-end flex-shrink-0">
+          <NotificationBell />
+        </div>
         <div className="p-4 border-b border-gray-100 flex-shrink-0">
           <SalonCard compact={!sidebarOpen} />
           {sidebarOpen && (
@@ -389,6 +393,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           </div>
 
           <div className="flex items-center space-x-2">
+            <NotificationBell />
             <LanguageSwitcher />
             <span translate="no" className="text-xs font-semibold text-gray-700 truncate max-w-[110px]">
               {salon?.name || user?.business_name || 'Mon salon'}

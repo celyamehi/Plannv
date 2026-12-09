@@ -1,6 +1,6 @@
 'use client'
 import TermsCheckbox from '@/components/legal/TermsCheckbox'
-import { notifyNewBooking } from '@/lib/notify'
+import { insertBookingAppointments } from '@/lib/booking-appointments'
 import { bookingErrorMessage } from '@/lib/booking-errors'
 import { termsAcceptanceMetadata, TERMS_REQUIRED_MESSAGE } from '@/lib/legal'
 
@@ -76,63 +76,21 @@ export default function BookingConfirmationStep({
   const totalPrice = prestations.reduce((sum, p) => sum + p.service.price, 0)
 
   const createAppointments = async (userId: string) => {
-    const localDate = new Date(selectedDate.getTime() - selectedDate.getTimezoneOffset() * 60000)
-    const appointmentDate = localDate.toISOString().split('T')[0]
-
-    let currentStartMinutes = parseInt(selectedTime.split(':')[0]) * 60 + parseInt(selectedTime.split(':')[1])
-    const createdAppointments = []
-
     // Numéro copié sur le RDV pour que le salon puisse appeler / envoyer un rappel WhatsApp
     const { data: me } = await supabase.from('profiles').select('phone').eq('id', userId).single()
     const clientPhone = normalizePhone(me?.phone) ?? normalizePhone(phone)
 
-    // Créer un rendez-vous pour chaque prestation
-    for (const prestation of prestations) {
-      const startHour = Math.floor(currentStartMinutes / 60)
-      const startMinute = currentStartMinutes % 60
-      const endTotalMinutes = currentStartMinutes + prestation.service.duration
-      const endHour = Math.floor(endTotalMinutes / 60) % 24
-      const endMinute = endTotalMinutes % 60
-
-      const formattedStartTime = `${startHour.toString().padStart(2, '0')}:${startMinute.toString().padStart(2, '0')}:00`
-      const formattedEndTime = `${endHour.toString().padStart(2, '0')}:${endMinute.toString().padStart(2, '0')}:00`
-
-      const appointmentData = {
-        establishment_id: establishment.id,
-        client_id: userId,
-        guest_phone: clientPhone,
-        staff_member_id: prestation.staff.id,
-        service_id: prestation.service.id,
-        appointment_date: appointmentDate,
-        start_time: formattedStartTime,
-        end_time: formattedEndTime,
-        client_notes: notes,
-        total_price: prestation.service.price || 0,
-        status: 'confirmed'
-      }
-
-      const { data, error } = await supabase
-        .from('appointments')
-        .insert(appointmentData)
-        .select()
-        .single()
-
-      if (error) {
-        // Une prestation refusée : ne pas garder les précédentes à moitié réservées
-        if (createdAppointments.length > 0) {
-          await supabase.from('appointments').update({ status: 'cancelled' }).in('id', createdAppointments.map((c: any) => c.id))
-        }
-        throw error
-      }
-      createdAppointments.push(data)
-
-      // Mettre à jour l'heure de début pour la prochaine prestation
-      currentStartMinutes = endTotalMinutes
-    }
-
+    const created = await insertBookingAppointments({
+      establishmentId: establishment.id,
+      userId,
+      prestations,
+      date: selectedDate,
+      time: selectedTime,
+      notes,
+      clientPhone,
+    })
     // Retourner le premier rendez-vous créé (pour la redirection)
-    notifyNewBooking(createdAppointments.map((c: any) => c?.id))
-    return createdAppointments[0]
+    return created[0]
   }
 
   const handleLogin = async (e: React.FormEvent) => {

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import FavoriteButton from '@/components/establishments/FavoriteButton'
 import ReviewsList from '@/components/establishments/ReviewsList'
+import BookingFlow from '@/components/booking/BookingFlow'
 import { isPromoActive, discountPercent, maxDiscount, formatDA } from '@/lib/promo'
 import { buildWhatsAppLink } from '@/lib/whatsapp'
 import { getDisplayRating } from '@/lib/rating'
@@ -78,7 +79,9 @@ export default function EstablishmentDetailView({
   const [copiedLink, setCopiedLink] = useState(false)
   const [showFullDescription, setShowFullDescription] = useState(false)
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null)
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
+  // Prestations cochées (dans l'ordre de sélection) et parcours de réservation ouvert sur la page
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([])
+  const [showBooking, setShowBooking] = useState(false)
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
 
@@ -196,7 +199,12 @@ export default function EstablishmentDetailView({
     window.scrollTo({ top, behavior: 'smooth' })
   }
 
-  const selectedService = services.find((s) => s.id === selectedServiceId) || null
+  const selectedServices = selectedServiceIds.map((id) => services.find((s) => s.id === id)).filter(Boolean)
+  const selectedTotalPrice = selectedServices.reduce((sum, s) => sum + servicePrice(s), 0)
+  const selectedTotalDuration = selectedServices.reduce((sum, s) => sum + (Number(s.duration) || 30), 0)
+
+  const toggleService = (id: string) =>
+    setSelectedServiceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
 
   const handleShare = async () => {
     if (typeof window === 'undefined') return
@@ -421,8 +429,8 @@ export default function EstablishmentDetailView({
                         key={`${section.key}-${service.id}`}
                         service={service}
                         bookable={isBookable(service)}
-                        selected={selectedServiceId === service.id}
-                        onToggle={() => setSelectedServiceId((cur) => (cur === service.id ? null : service.id))}
+                        selected={selectedServiceIds.includes(service.id)}
+                        onToggle={() => toggleService(service.id)}
                       />
                     ))}
                   </div>
@@ -537,28 +545,31 @@ export default function EstablishmentDetailView({
                   {[0, 1, 2].map((i) => (
                     <span key={i} className={`h-1 w-6 rounded-full ${i === 0 ? 'bg-nude-600' : 'bg-gray-200'}`} />
                   ))}
-                  <span className="ml-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-gray-500">Étape 1 sur 3</span>
+                  <span className="ml-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-gray-500">Étape 1 sur 4</span>
                 </div>
-                {selectedService ? (
+                {selectedServices.length > 0 ? (
                   <>
-                    <p className="mt-1.5 text-sm text-gray-600 truncate">{selectedService.name}</p>
+                    <p className="mt-1.5 text-sm text-gray-600 truncate">
+                      {selectedServices.length === 1 ? selectedServices[0].name : `${selectedServices.length} prestations`}
+                    </p>
                     <p className="text-lg font-extrabold text-gray-900 leading-tight">
-                      {formatDA(servicePrice(selectedService))}
-                      <span className="text-sm font-normal text-gray-500"> · {selectedService.duration || 30} min</span>
+                      {formatDA(selectedTotalPrice)}
+                      <span className="text-sm font-normal text-gray-500"> · {selectedTotalDuration} min</span>
                     </p>
                   </>
                 ) : (
                   <p className="mt-1.5 text-base font-bold text-gray-900">Choisissez une prestation</p>
                 )}
               </div>
-              {selectedService ? (
-                <Link
-                  href={`/booking/${establishment.slug}?service=${selectedService.id}`}
+              {selectedServices.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowBooking(true)}
                   className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-nude-600 to-warm-600 hover:from-nude-700 hover:to-warm-700 px-5 py-3.5 text-sm font-bold text-white shadow-md active:scale-95"
                 >
                   Réserver
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </button>
               ) : (
                 <button
                   type="button"
@@ -569,6 +580,35 @@ export default function EstablishmentDetailView({
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============ PARCOURS DE RÉSERVATION (sur la page du salon, sans changer d'adresse) ============ */}
+      {showBooking && canBook && (
+        <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#faf8f6]" role="dialog" aria-modal="true" aria-label={`Réserver chez ${establishment.name}`}>
+          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200">
+            <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setShowBooking(false)}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-gray-900"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Retour au salon
+              </button>
+              <p translate="no" className="font-semibold text-gray-900 truncate">{establishment.name}</p>
+            </div>
+          </div>
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 pb-16">
+            <BookingFlow
+              establishment={establishment}
+              services={services}
+              staff={staff}
+              initialServiceIds={selectedServiceIds}
+              onComplete={() => setSelectedServiceIds([])}
+              onClose={() => setShowBooking(false)}
+            />
           </div>
         </div>
       )}

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import NotificationBell from '@/components/notifications/NotificationBell'
 import GuideTour from '@/components/guide/GuideTour'
 
 export default function ClientSidebar({ children }: { children: React.ReactNode }) {
@@ -159,6 +160,9 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                     </button>
                 </div>
 
+                <div className="px-4 pt-3 flex justify-end flex-shrink-0">
+                    <NotificationBell />
+                </div>
                 {/* Profil + action principale */}
                 <div className="p-4 border-b border-gray-100 flex-shrink-0">
                     <div className={`flex items-center gap-3 ${sidebarOpen ? '' : 'justify-center'}`}>
@@ -266,6 +270,7 @@ export default function ClientSidebar({ children }: { children: React.ReactNode 
                         <Image src="/logo.png" alt="Kalendo" width={110} height={36} className="h-7 w-auto" />
                     </Link>
                     <div className="flex items-center space-x-2">
+                        <NotificationBell />
                         <LanguageSwitcher />
                         <Link href="/client/settings" className="flex items-center gap-2">
                             <span className="w-7 h-7 rounded-full bg-nude-100 text-nude-800 text-[11px] font-bold flex items-center justify-center">{initials}</span>

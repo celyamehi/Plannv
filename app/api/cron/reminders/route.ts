@@ -1,7 +1,7 @@
-// Rappels « rendez-vous demain » envoyés chaque jour, même si personne n'ouvre le site.
+// Rappels « rendez-vous demain » pour les clientes, envoyés chaque jour même si elles n'ouvrent pas le site.
 // Appelé par le workflow GitHub Actions (.github/workflows/rappels.yml) avec le secret CRON_SECRET.
-// Pour chaque rendez-vous de demain : notification dans le compte de la cliente + email,
-// et notification + récapitulatif par email pour le salon. Une seule fois par rendez-vous.
+// Pour chaque rendez-vous confirmé de demain d'une cliente qui a un compte : notification dans son compte
+// + email. Une seule fois par rendez-vous. Le salon, lui, est prévenu à chaque réservation (pas ici).
 import { NextRequest, NextResponse } from 'next/server'
 import { getServiceClient, SERVICE_UNAVAILABLE, SITE_URL } from '@/lib/server/supabase-admin'
 import { createNotification, tomorrowInAlgiers } from '@/lib/server/notifications'
@@ -24,27 +24,21 @@ export async function POST(request: NextRequest) {
   const tomorrow = tomorrowInAlgiers()
   const { data: apts, error } = await admin
     .from('appointments')
-    .select('id, start_time, client_id, guest_name, services(name), staff_members(first_name), establishments(name, owner_id)')
+    .select('id, start_time, client_id, services(name), staff_members(first_name), establishments(name)')
     .eq('appointment_date', tomorrow)
     .eq('status', 'confirmed')
+    .not('client_id', 'is', null)
   if (error) return NextResponse.json({ error: 'Lecture impossible.' }, { status: 500 })
 
-  // Emails et noms des comptes concernés (clientes et propriétaires)
-  const profileIds = new Set<string>()
-  for (const a of apts ?? []) {
-    const salon = one(a.establishments)
-    if (a.client_id) profileIds.add(a.client_id)
-    if (salon?.owner_id) profileIds.add(salon.owner_id)
-  }
+  // Nom et email des clientes concernées
+  const clientIds = [...new Set((apts ?? []).map((a) => a.client_id as string))]
   const profiles = new Map<string, { email: string | null; full_name: string | null }>()
-  if (profileIds.size > 0) {
-    const { data } = await admin.from('profiles').select('id, email, full_name').in('id', [...profileIds])
+  if (clientIds.length > 0) {
+    const { data } = await admin.from('profiles').select('id, email, full_name').in('id', clientIds)
     for (const p of data ?? []) profiles.set(p.id, { email: p.email, full_name: p.full_name })
   }
 
   let clientEmails = 0
-  let salonEmails = 0
-  const digests = new Map<string, { salonName: string; items: string[] }>()
 
   for (const a of apts ?? []) {
     const salon = one(a.establishments)
@@ -52,70 +46,31 @@ export async function POST(request: NextRequest) {
     const service = one(a.services)?.name || 'Prestation'
     const staff = one(a.staff_members)?.first_name
     const salonName = salon?.name || 'votre salon'
-    const clientName = (a.client_id && profiles.get(a.client_id)?.full_name) || a.guest_name || 'Une cliente'
+    const profile = profiles.get(a.client_id as string)
 
-    // Cliente (compte Kalendo uniquement : sans compte, pas d'email ni de notification possibles)
-    if (a.client_id) {
-      const newly = await createNotification(admin, {
-        userId: a.client_id,
-        kind: 'reminder',
-        title: `Rendez-vous demain à ${time}`,
-        body: `${service} chez ${salonName}`,
-        link: '/client/appointments',
-        appointmentId: a.id,
-      })
-      const email = profiles.get(a.client_id)?.email
-      if (newly && email) {
-        const r = await sendEmail({
-          to: email,
-          subject: `Rappel : rendez-vous demain à ${time} chez ${salonName}`,
-          html: emailLayout(
-            'Rappel de rendez-vous',
-            `<p>Bonjour${profiles.get(a.client_id)?.full_name ? ` ${escapeHtml(profiles.get(a.client_id)!.full_name!)}` : ''},</p>
-             <p>Votre rendez-vous est <strong>demain à ${escapeHtml(time)}</strong> chez <strong>${escapeHtml(salonName)}</strong> :</p>
-             <p>${escapeHtml(service)}${staff ? ` avec ${escapeHtml(staff)}` : ''}</p>
-             <p>Pour modifier ou annuler, rendez-vous dans votre espace.</p>`,
-            { label: 'Voir mes rendez-vous', url: `${SITE_URL}/client/appointments` }
-          ),
-        })
-        if (r.success) clientEmails++
-      }
-    }
-
-    // Salon : notification par rendez-vous + un seul récapitulatif par email
-    const ownerId = salon?.owner_id as string | undefined
-    if (ownerId) {
-      const newly = await createNotification(admin, {
-        userId: ownerId,
-        kind: 'reminder',
-        title: `Demain ${time} : ${clientName}`,
-        body: `${service}${staff ? ` avec ${staff}` : ''}`,
-        link: '/professional/appointments',
-        appointmentId: a.id,
-      })
-      if (newly) {
-        const d = digests.get(ownerId) ?? { salonName, items: [] as string[] }
-        d.items.push(`<li>${escapeHtml(time)} · ${escapeHtml(clientName)} · ${escapeHtml(service)}${staff ? ` avec ${escapeHtml(staff)}` : ''}</li>`)
-        digests.set(ownerId, d)
-      }
-    }
-  }
-
-  for (const [ownerId, d] of digests) {
-    const email = profiles.get(ownerId)?.email
-    if (!email) continue
-    const n = d.items.length
-    const r = await sendEmail({
-      to: email,
-      subject: `Demain chez ${d.salonName} : ${n} rendez-vous`,
-      html: emailLayout(
-        'Rendez-vous de demain',
-        `<p>Demain, vous avez <strong>${n} rendez-vous</strong> chez ${escapeHtml(d.salonName)} :</p>
-         <ul>${d.items.join('')}</ul>`,
-        { label: 'Ouvrir mon planning', url: `${SITE_URL}/professional/appointments` }
-      ),
+    const newly = await createNotification(admin, {
+      userId: a.client_id as string,
+      kind: 'reminder',
+      title: `Rendez-vous demain à ${time}`,
+      body: `${service} chez ${salonName}`,
+      link: '/client/appointments',
+      appointmentId: a.id,
     })
-    if (r.success) salonEmails++
+    if (newly && profile?.email) {
+      const r = await sendEmail({
+        to: profile.email,
+        subject: `Rappel : rendez-vous demain à ${time} chez ${salonName}`,
+        html: emailLayout(
+          'Rappel de rendez-vous',
+          `<p>Bonjour${profile.full_name ? ` ${escapeHtml(profile.full_name)}` : ''},</p>
+           <p>Votre rendez-vous est <strong>demain à ${escapeHtml(time)}</strong> chez <strong>${escapeHtml(salonName)}</strong> :</p>
+           <p>${escapeHtml(service)}${staff ? ` avec ${escapeHtml(staff)}` : ''}</p>
+           <p>Pour modifier ou annuler, rendez-vous dans votre espace.</p>`,
+          { label: 'Voir mes rendez-vous', url: `${SITE_URL}/client/appointments` }
+        ),
+      })
+      if (r.success) clientEmails++
+    }
   }
 
   return NextResponse.json({
@@ -123,6 +78,5 @@ export async function POST(request: NextRequest) {
     date: tomorrow,
     appointments: apts?.length ?? 0,
     clientEmails,
-    salonEmails,
   })
 }

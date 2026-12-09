@@ -16,12 +16,28 @@ type Notif = {
   created_at: string
 }
 
-/** Petit carillon synthétisé (pas de fichier audio). Le navigateur peut bloquer le son sans clic préalable : on ignore alors. */
+// Un seul contexte audio, créé au premier clic sur la page : les navigateurs bloquent le son sinon.
+let audioCtx: AudioContext | null = null
+
+function getAudioCtx(): AudioContext | null {
+  try {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext
+      if (!Ctx) return null
+      audioCtx = new Ctx()
+    }
+    return audioCtx
+  } catch {
+    return null
+  }
+}
+
+/** Petit carillon synthétisé (pas de fichier audio). Sans clic préalable sur la page, le son reste muet. */
 function playChime() {
   try {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext
-    if (!Ctx) return
-    const ctx: AudioContext = new Ctx()
+    const ctx = getAudioCtx()
+    if (!ctx) return
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
     const notes = [880, 1174.66]
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator()
@@ -36,7 +52,6 @@ function playChime() {
       osc.start(start)
       osc.stop(start + 0.5)
     })
-    setTimeout(() => ctx.close().catch(() => {}), 1200)
   } catch {
     // son indisponible : on ignore
   }
@@ -74,7 +89,16 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
   useEffect(() => {
     load()
     const timer = setInterval(load, 2 * 60 * 1000)
-    return () => clearInterval(timer)
+    // Premier clic sur la page : on prépare le son (le navigateur l'autorise alors)
+    const unlock = () => {
+      const ctx = getAudioCtx()
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
+    }
+    document.addEventListener('pointerdown', unlock, { once: true })
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('pointerdown', unlock)
+    }
   }, [load])
 
   // Fermer le panneau en cliquant ailleurs

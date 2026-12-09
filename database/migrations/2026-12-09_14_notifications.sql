@@ -1,5 +1,5 @@
 -- =====================================================================
--- NOTIFICATIONS (cloche dans l'application)
+-- NOTIFICATIONS (cloche dans l'application) — table user_notifications (distincte de l'ancienne table notifications)
 -- À exécuter UNE fois dans Supabase > SQL Editor. Peut être relancé sans risque.
 --
 -- - Le salon reçoit une notification à chaque nouvelle réservation en ligne.
@@ -8,7 +8,7 @@
 -- marque comme lues que les siennes.
 -- =====================================================================
 
-CREATE TABLE IF NOT EXISTS public.notifications (
+CREATE TABLE IF NOT EXISTS public.user_notifications (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id        UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   kind           TEXT NOT NULL CHECK (kind IN ('new_booking', 'reminder')),
@@ -22,14 +22,14 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   UNIQUE (user_id, kind, appointment_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_notifications_user ON public.notifications (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications ON public.user_notifications (user_id, created_at DESC);
 
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_notifications ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
-CREATE POLICY "notifications_select_own" ON public.notifications
+DROP POLICY IF EXISTS "user_notifications_select_own" ON public.user_notifications;
+CREATE POLICY "user_notifications_select_own" ON public.user_notifications
   FOR SELECT USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "notifications_update_own" ON public.notifications;
-CREATE POLICY "notifications_update_own" ON public.notifications
+DROP POLICY IF EXISTS "user_notifications_update_own" ON public.user_notifications;
+CREATE POLICY "user_notifications_update_own" ON public.user_notifications
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);

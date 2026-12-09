@@ -13,7 +13,7 @@ interface NewNotification {
 /** Crée la notification ; renvoie true seulement si elle est nouvelle (pour n'envoyer l'email qu'une fois). */
 export async function createNotification(admin: SupabaseClient, n: NewNotification): Promise<boolean> {
   const { data, error } = await admin
-    .from('notifications')
+    .from('user_notifications')
     .upsert(
       {
         user_id: n.userId,

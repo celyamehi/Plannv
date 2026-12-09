@@ -58,7 +58,7 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
       headers: { Authorization: `Bearer ${session.access_token}` },
     }).catch(() => {})
     const { data } = await supabase
-      .from('notifications')
+      .from('user_notifications')
       .select('id, kind, title, body, link, read_at, created_at')
       .order('created_at', { ascending: false })
       .limit(20)
@@ -94,7 +94,7 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
     setOpen(next)
     if (next && unread > 0) {
       const now = new Date().toISOString()
-      await supabase.from('notifications').update({ read_at: now }).is('read_at', null)
+      await supabase.from('user_notifications').update({ read_at: now }).is('read_at', null)
       setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })))
     }
   }

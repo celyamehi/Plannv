@@ -16,10 +16,38 @@ type Notif = {
   created_at: string
 }
 
+/** Petit carillon synthétisé (pas de fichier audio). Le navigateur peut bloquer le son sans clic préalable : on ignore alors. */
+function playChime() {
+  try {
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext
+    if (!Ctx) return
+    const ctx: AudioContext = new Ctx()
+    const notes = [880, 1174.66]
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = freq
+      const start = ctx.currentTime + i * 0.18
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(start)
+      osc.stop(start + 0.5)
+    })
+    setTimeout(() => ctx.close().catch(() => {}), 1200)
+  } catch {
+    // son indisponible : on ignore
+  }
+}
+
 export default function NotificationBell({ align = 'end' }: { align?: 'start' | 'end' }) {
   const [items, setItems] = useState<Notif[]>([])
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
+  const prevUnread = useRef(0)
+  const loadedOnce = useRef(false)
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -34,7 +62,13 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
       .select('id, kind, title, body, link, read_at, created_at')
       .order('created_at', { ascending: false })
       .limit(20)
-    setItems((data as Notif[]) || [])
+    const list = (data as Notif[]) || []
+    const unreadNow = list.filter((n) => !n.read_at).length
+    // Son seulement quand une nouvelle notification arrive (pas au premier chargement)
+    if (loadedOnce.current && unreadNow > prevUnread.current) playChime()
+    prevUnread.current = unreadNow
+    loadedOnce.current = true
+    setItems(list)
   }, [])
 
   useEffect(() => {

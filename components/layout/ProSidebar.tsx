@@ -327,8 +327,8 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           </button>
         </div>
 
-        <div className="px-4 pt-3 flex justify-end flex-shrink-0">
-          <NotificationBell />
+        <div className="px-4 pt-3 flex justify-start flex-shrink-0">
+          <NotificationBell align="start" />
         </div>
         <div className="p-4 border-b border-gray-100 flex-shrink-0">
           <SalonCard compact={!sidebarOpen} />

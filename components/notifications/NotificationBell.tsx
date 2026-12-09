@@ -16,7 +16,7 @@ type Notif = {
   created_at: string
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ align = 'end' }: { align?: 'start' | 'end' }) {
   const [items, setItems] = useState<Notif[]>([])
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -82,7 +82,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-full mt-2 w-80 max-w-[90vw] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+        <div className={`absolute ${align === 'start' ? 'start-0' : 'end-0'} top-full mt-2 w-80 max-w-[90vw] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden`}>
           <div className="px-4 py-3 border-b border-gray-100 text-sm font-semibold text-gray-800">Notifications</div>
           <div className="max-h-96 overflow-y-auto">
             {items.length === 0 ? (

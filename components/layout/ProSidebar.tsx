@@ -47,11 +47,15 @@ function initials(name?: string | null) {
   return (name || 'K').trim().charAt(0).toUpperCase()
 }
 
+// Pages accessibles à une employée : son planning, ses rappels, sa caisse et ses paramètres
+const EMPLOYEE_HREFS = ['/professional/appointments', '/professional/pro-calls', '/professional/cash-register', '/professional/settings']
+
 export default function ProSidebar({ children }: ProSidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<any>(null)
   const [salon, setSalon] = useState<any>(null)
+  const [isEmployee, setIsEmployee] = useState(false)
   const [counts, setCounts] = useState({ pending: 0, tomorrow: 0 })
   const [daysLeft, setDaysLeft] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -101,7 +105,12 @@ export default function ProSidebar({ children }: ProSidebarProps) {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
-      if (!est) return
+      if (!est) {
+        // Pas de salon à son nom : peut-être une employée invitée
+        const { data: mine } = await supabase.rpc('mes_collaboratrices')
+        if (mine && mine.length > 0) setIsEmployee(true)
+        return
+      }
       setSalon(est)
 
       // Compteurs affichés dans le menu
@@ -181,6 +190,19 @@ export default function ProSidebar({ children }: ProSidebarProps) {
     },
   ]
 
+  // Une employée qui tape une autre adresse est renvoyée vers son planning
+  useEffect(() => {
+    if (!isEmployee || !pathname) return
+    const allowed = EMPLOYEE_HREFS.some((h) => pathname === h || pathname.startsWith(h + '/'))
+    if (!allowed) window.location.replace('/professional/appointments')
+  }, [isEmployee, pathname])
+
+  const visibleSections = isEmployee
+    ? sections
+        .filter((section) => section.title !== 'Mon salon')
+        .map((section) => ({ ...section, items: section.items.filter((item) => EMPLOYEE_HREFS.includes(item.href)) }))
+    : sections
+
   const isActive = (href: string) => pathname === href || (pathname?.startsWith(href + '/') ?? false)
   const salonPhoto = salon?.cover_image_url || (Array.isArray(salon?.gallery) ? salon.gallery[0] : null)
 
@@ -226,7 +248,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
 
   const NavLinks = ({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) => (
     <>
-      {sections.map((section) => (
+      {visibleSections.map((section) => (
         <div key={section.title} className="mb-4">
           {!collapsed && (
             <p className="px-3 mb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{section.title}</p>

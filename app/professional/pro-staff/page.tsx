@@ -17,6 +17,7 @@ interface StaffMember {
   phone: string
   specialties: string[]
   is_active: boolean
+  title?: string | null
 }
 
 interface Service {
@@ -39,6 +40,7 @@ export default function StaffPage() {
     last_name: '',
     email: '',
     phone: '',
+    title: '',
     is_active: true,
   })
 
@@ -141,6 +143,7 @@ export default function StaffPage() {
         last_name: '',
         email: '',
         phone: '',
+        title: '',
         is_active: true,
       })
       setSelectedServices(new Set())
@@ -160,6 +163,7 @@ export default function StaffPage() {
       last_name: member.last_name,
       email: member.email,
       phone: member.phone,
+      title: member.title || '',
       is_active: member.is_active,
     })
     setSelectedServices(new Set(member.specialties))
@@ -243,6 +247,7 @@ export default function StaffPage() {
                 last_name: '',
                 email: '',
                 phone: '',
+                title: '',
                 is_active: true,
               })
             }}
@@ -316,6 +321,15 @@ export default function StaffPage() {
                       required
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Rôle</label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="ex. Manager, Esthéticienne, Masseuse"
+                  />
                 </div>
 
                 {/* Sélection des spécialités */}
@@ -449,6 +463,7 @@ export default function StaffPage() {
                       <h3 className="font-semibold text-lg mb-1">
                         {member.first_name} {member.last_name}
                       </h3>
+                      {member.title && <p className="text-sm text-nude-700 font-medium mb-1">{member.title}</p>}
                       <div className="space-y-1 text-sm text-gray-600">
                         <div className="flex items-center">
                           <Mail className="w-4 h-4 mr-2" />

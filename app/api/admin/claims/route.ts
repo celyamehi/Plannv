@@ -34,7 +34,8 @@ export async function POST(request: NextRequest) {
       .select('id, user_id, status, email, first_name, establishment_id')
       .eq('id', body.claimId)
       .maybeSingle()
-    if (pending?.status === 'pending' && pending.user_id) return activateForAccount(admin, pending, auth.userId)
+    const offre = body.offre === 'gerante' || body.offre === 'equipe' ? body.offre : 'solo'
+    if (pending?.status === 'pending' && pending.user_id) return activateForAccount(admin, pending, auth.userId, offre)
   }
 
   let claim: any
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
 }
 
 /** Nouveau parcours : la gérante a déjà son compte. On lui rattache le salon, on l'active et l'essai démarre. */
-async function activateForAccount(admin: any, claim: any, adminId: string) {
+async function activateForAccount(admin: any, claim: any, adminId: string, offre: 'solo' | 'gerante' | 'equipe') {
   const now = new Date()
   const userId = claim.user_id as string
 
@@ -105,6 +106,7 @@ async function activateForAccount(admin: any, claim: any, adminId: string) {
   const trialEnds = new Date(now.getTime() + 30 * 86400000).toISOString()
   const fields: Record<string, unknown> = {
     ...(profile?.user_type === 'admin' ? {} : { user_type: 'professional' }),
+    offre,
     ...(!profile?.subscription_status || profile.subscription_status === 'pending'
       ? { subscription_status: 'trial', trial_ends_at: trialEnds, subscription_ends_at: trialEnds }
       : {}),

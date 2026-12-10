@@ -87,6 +87,7 @@ export default function AdminSalonsPage() {
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
   const [links, setLinks] = useState<Record<string, string>>({}) // id salon ou demande -> lien
   const [busy, setBusy] = useState<string | null>(null)
+  const [offreChoisie, setOffreChoisie] = useState<Record<string, 'solo' | 'gerante' | 'equipe'>>({}) // id demande -> formule
   const [filter, setFilter] = useState('')
 
   // Formulaire d'ajout
@@ -313,8 +314,19 @@ export default function AdminSalonsPage() {
                     </div>
                     {c.status === 'pending' ? (
                       <div className="flex gap-2">
+                        {c.user_id && (
+                          <select
+                            value={offreChoisie[c.id] || 'solo'}
+                            onChange={(e) => setOffreChoisie((o) => ({ ...o, [c.id]: e.target.value as 'solo' | 'gerante' | 'equipe' }))}
+                            className="text-sm px-2 py-2 rounded-lg border border-gray-200 bg-white"
+                          >
+                            <option value="solo">Solo (1 000 DA)</option>
+                            <option value="gerante">Gérante + 3 employées (1 500 DA)</option>
+                            <option value="equipe">Équipe jusqu'à 10 comptes (2 500 DA)</option>
+                          </select>
+                        )}
                         <button
-                          onClick={() => claimAction('approve', { claimId: c.id }, c.id)}
+                          onClick={() => claimAction('approve', { claimId: c.id, offre: offreChoisie[c.id] || 'solo' }, c.id)}
                           disabled={busy === c.id}
                           className="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
                         >

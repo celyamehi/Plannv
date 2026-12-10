@@ -34,12 +34,13 @@ import MainHeader from "@/components/layout/MainHeader"
 const PRIX = {
   solo: { mensuel: "1 000 DA", annuel: "10 000 DA", parMois: "833 DA", economie: "2 000 DA" },
   gerante: { mensuel: "1 500 DA", annuel: "15 000 DA", parMois: "1 250 DA", economie: "3 000 DA" },
+  equipe: { mensuel: "2 500 DA", annuel: "25 000 DA", parMois: "2 083 DA", economie: "5 000 DA" },
 } as const
 
 export default function NosOffresView() {
   const [billingPeriod, setBillingPeriod] = useState<"mensuel" | "annuel">("mensuel")
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
-  const [plan, setPlan] = useState<"solo" | "gerante">("solo")
+  const [plan, setPlan] = useState<"solo" | "gerante" | "equipe">("solo")
 
   const scrollToPricing = () => {
     const el = document.getElementById("pricing-section")
@@ -62,7 +63,7 @@ export default function NosOffresView() {
     },
     {
       q: "Combien coûte l'abonnement après les 30 jours d'essai ?",
-      a: "L'abonnement Kalendo Pro existe en deux formules : Solo à 1 000 DA par mois (ou 10 000 DA par an), pour une seule personne ; et Gérante + 3 employées à 1 500 DA par mois (ou 15 000 DA par an), avec un compte pour chaque employée. Les deux formules offrent 2 mois par an. Ce tarif comprend l'ensemble des fonctionnalités, les mises à jour et le support client. Aucun frais d'ouverture ni frais caché."
+      a: "L'abonnement Kalendo Pro existe en trois formules : Solo à 1 000 DA par mois (ou 10 000 DA par an), pour une seule personne ; et Gérante + 3 employées à 1 500 DA par mois (ou 15 000 DA par an), avec un compte pour chaque employée ; et Équipe à 2 500 DA par mois (ou 25 000 DA par an), jusqu'à 10 comptes. Les trois formules offrent 2 mois par an. Ce tarif comprend l'ensemble des fonctionnalités, les mises à jour et le support client. Aucun frais d'ouverture ni frais caché."
     },
     {
       q: "Prenez-vous une commission sur mes rendez-vous ?",
@@ -398,7 +399,7 @@ export default function NosOffresView() {
 
               {/* Choix de la formule */}
               <div className="inline-flex p-1 bg-nude-100 rounded-xl mb-6">
-                {(["solo", "gerante"] as const).map((p) => (
+                {(["solo", "gerante", "equipe"] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
@@ -407,7 +408,7 @@ export default function NosOffresView() {
                       plan === p ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
-                    {p === "solo" ? "Solo (1 personne)" : "Gérante + 3 employées"}
+                    {p === "solo" ? "Solo (1 personne)" : p === "gerante" ? "Gérante + 3 employées" : "Équipe (jusqu'à 10)"}
                   </button>
                 ))}
               </div>

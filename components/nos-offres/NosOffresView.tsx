@@ -30,9 +30,16 @@ import {
 } from "lucide-react"
 import MainHeader from "@/components/layout/MainHeader"
 
+// Deux formules : solo (1 personne) et gérante + 3 employées
+const PRIX = {
+  solo: { mensuel: "1 000 DA", annuel: "10 000 DA", parMois: "833 DA", economie: "2 000 DA" },
+  gerante: { mensuel: "1 500 DA", annuel: "15 000 DA", parMois: "1 250 DA", economie: "3 000 DA" },
+} as const
+
 export default function NosOffresView() {
   const [billingPeriod, setBillingPeriod] = useState<"mensuel" | "annuel">("mensuel")
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
+  const [plan, setPlan] = useState<"solo" | "gerante">("solo")
 
   const scrollToPricing = () => {
     const el = document.getElementById("pricing-section")
@@ -43,7 +50,7 @@ export default function NosOffresView() {
 
   const openWhatsApp = () => {
     const message = encodeURIComponent(
-      "Bonjour, je suis gérant(e) de salon et je souhaite avoir des informations sur l'offre Kalendo Pro (1500 DA / mois avec 30 jours d'essai gratuit)."
+      "Bonjour, je suis gérant(e) de salon et je souhaite avoir des informations sur l'offre Kalendo Pro (à partir de 1000 DA / mois avec 30 jours d'essai gratuit)."
     )
     window.open(`https://wa.me/213776393135?text=${message}`, "_blank")
   }
@@ -55,7 +62,7 @@ export default function NosOffresView() {
     },
     {
       q: "Combien coûte l'abonnement après les 30 jours d'essai ?",
-      a: "L'abonnement Kalendo Pro est au tarif unique et avantageux de 1 500 DA par mois (ou 15 000 DA par an avec 2 mois offerts). Ce tarif comprend l'ensemble des fonctionnalités, les mises à jour et le support client. Aucun frais d'ouverture ni frais caché."
+      a: "L'abonnement Kalendo Pro existe en deux formules : Solo à 1 000 DA par mois (ou 10 000 DA par an), pour une seule personne ; et Gérante + 3 employées à 1 500 DA par mois (ou 15 000 DA par an), avec un compte pour chaque employée. Les deux formules offrent 2 mois par an. Ce tarif comprend l'ensemble des fonctionnalités, les mises à jour et le support client. Aucun frais d'ouverture ni frais caché."
     },
     {
       q: "Prenez-vous une commission sur mes rendez-vous ?",
@@ -124,7 +131,7 @@ export default function NosOffresView() {
             transition={{ duration: 0.6, delay: 0.25 }}
             className="text-base font-semibold text-nude-700 mb-10"
           >
-            Testez sans aucun risque pendant 30 jours — Passez ensuite à seulement <span className="underline decoration-nude-400 font-bold">1 500 DA / mois</span>
+            Testez sans aucun risque pendant 30 jours — Passez ensuite à partir de <span className="underline decoration-nude-400 font-bold">1 000 DA / mois</span>
           </motion.p>
 
           {/* CTA Buttons */}
@@ -389,10 +396,26 @@ export default function NosOffresView() {
                 La formule tout-en-un pour gérer vos réservations, fidéliser vos clientes et développer votre chiffre d'affaires.
               </p>
 
+              {/* Choix de la formule */}
+              <div className="inline-flex p-1 bg-nude-100 rounded-xl mb-6">
+                {(["solo", "gerante"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPlan(p)}
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                      plan === p ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                    }`}
+                  >
+                    {p === "solo" ? "Solo (1 personne)" : "Gérante + 3 employées"}
+                  </button>
+                ))}
+              </div>
+
               {/* Price display */}
               <div className="flex items-baseline justify-center gap-2 mb-2">
                 <span className="text-5xl sm:text-6xl font-extrabold text-gray-900 tracking-tight">
-                  {billingPeriod === "mensuel" ? "1 500 DA" : "15 000 DA"}
+                  {billingPeriod === "mensuel" ? PRIX[plan].mensuel : PRIX[plan].annuel}
                 </span>
                 <span className="text-gray-500 font-medium text-lg">
                   {billingPeriod === "mensuel" ? "/ mois" : "/ an"}
@@ -401,7 +424,7 @@ export default function NosOffresView() {
 
               {billingPeriod === "annuel" && (
                 <p className="text-xs text-emerald-700 font-semibold mb-2">
-                  Soit seulement 1 250 DA / mois (Vous économisez 3 000 DA)
+                  Soit seulement {PRIX[plan].parMois} / mois (Vous économisez {PRIX[plan].economie})
                 </p>
               )}
 
@@ -598,7 +621,7 @@ export default function NosOffresView() {
           </div>
 
           <p className="text-xs text-nude-300 mt-6">
-            Abonnement à 1 500 DA / mois après essai • Sans engagement • Support 7j/7
+            Abonnement à partir de 1 000 DA / mois après essai • Sans engagement • Support 7j/7
           </p>
         </div>
       </section>

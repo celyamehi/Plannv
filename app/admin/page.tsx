@@ -20,6 +20,7 @@ interface User {
   full_name: string
   phone: string
   user_type: 'client' | 'professional' | 'admin'
+  offre?: 'solo' | 'gerante' | 'equipe'
   subscription_status: 'pending' | 'trial' | 'active' | 'suspended' | 'expired'
   subscription_ends_at: string | null
   trial_ends_at: string | null
@@ -183,7 +184,7 @@ export default function AdminDashboard() {
         .from('profiles')
         .select(`
           id, email, full_name, phone, user_type,
-          subscription_status, subscription_ends_at, trial_ends_at, created_at
+          subscription_status, subscription_ends_at, trial_ends_at, created_at, offre
         `)
         .order('created_at', { ascending: false })
 
@@ -1003,6 +1004,27 @@ export default function AdminDashboard() {
                           }`}>
                             {user.user_type === 'professional' ? 'Pro' : user.user_type === 'admin' ? 'Admin' : 'Client'}
                           </span>
+                          {user.user_type === 'professional' && (
+                            <select
+                              value={user.offre || 'solo'}
+                              onChange={async (e) => {
+                                const offre = e.target.value as 'solo' | 'gerante' | 'equipe'
+                                const { data: { session } } = await supabase.auth.getSession()
+                                const res = await fetch('/api/admin/offre', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+                                  body: JSON.stringify({ userId: user.id, offre }),
+                                })
+                                if (res.ok) setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, offre } : u)))
+                                else alert((await res.json().catch(() => ({}))).error || 'Changement impossible')
+                              }}
+                              className="mt-2 block text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white"
+                            >
+                              <option value="solo">Solo</option>
+                              <option value="gerante">Gérante + 3 employées</option>
+                              <option value="equipe">Équipe (jusqu'à 10 comptes)</option>
+                            </select>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           {user.establishment ? (

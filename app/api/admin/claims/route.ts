@@ -20,11 +20,13 @@ export async function POST(request: NextRequest) {
   const expires = new Date(now.getTime() + LINK_DAYS * 86400000).toISOString()
 
   if (action === 'reject') {
+    const { data: refused } = await admin.from('establishment_claims').select('user_id').eq('id', body.claimId).maybeSingle()
     const { error } = await admin
       .from('establishment_claims')
       .update({ status: 'rejected', reviewed_by: auth.userId, reviewed_at: now.toISOString() })
       .eq('id', body.claimId)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (refused?.user_id) await removePendingAccount(admin, refused.user_id, auth.userId)
     return NextResponse.json({ ok: true })
   }
 
@@ -151,4 +153,32 @@ async function activateForAccount(admin: any, claim: any, adminId: string, offre
     emailSent = res.success
   }
   return NextResponse.json({ ok: true, activated: true, emailSent, salonName: salon.name })
+}
+
+/**
+ * Demande refusée : si le compte n'a jamais été activé et ne gère aucun salon, on le supprime aussi.
+ * Ne bloque jamais le refus : en cas d'échec, le compte reste et on le note dans les logs.
+ */
+async function removePendingAccount(admin: any, userId: string, adminId: string) {
+  try {
+    const { data: profile } = await admin.from('profiles').select('id, user_type, subscription_status, email').eq('id', userId).maybeSingle()
+    if (!profile || profile.user_type !== 'professional' || profile.subscription_status !== 'pending') return
+    const { data: owned } = await admin.from('establishments').select('id').eq('owner_id', userId).limit(1)
+    if (owned && owned.length > 0) return
+
+    const { error: profileError } = await admin.from('profiles').delete().eq('id', userId)
+    if (profileError) return console.error('Refus : suppression du profil impossible :', profileError.message)
+    const { error: authError } = await admin.auth.admin.deleteUser(userId)
+    if (authError) return console.error('Refus : suppression de la connexion impossible :', authError.message)
+
+    await admin.from('admin_logs').insert({
+      admin_id: adminId,
+      action: 'delete_user',
+      target_user_id: null,
+      target_type: 'user',
+      details: { deleted_user_id: userId, user_email: profile.email, reason: 'demande_refusee' },
+    })
+  } catch (e: any) {
+    console.error('Refus : suppression du compte en erreur :', e?.message)
+  }
 }

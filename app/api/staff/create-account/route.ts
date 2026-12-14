@@ -83,13 +83,17 @@ export async function POST(request: NextRequest) {
   }
   const employeeId = created.user.id
 
-  // Profil professionnel (sans salon) : l'espace pro lui est ouvert, limité à ses pages
-  const { error: profileError } = await admin.from('profiles').insert({
-    id: employeeId,
-    email,
-    full_name: staff.first_name || null,
-    user_type: 'professional',
-  })
+  // Profil professionnel (sans salon) : l'espace pro lui est ouvert, limité à ses pages.
+  // Un profil peut déjà être créé automatiquement à la création du compte : on le met à jour.
+  const { error: profileError } = await admin.from('profiles').upsert(
+    {
+      id: employeeId,
+      email,
+      full_name: staff.first_name || null,
+      user_type: 'professional',
+    },
+    { onConflict: 'id' }
+  )
   if (profileError) {
     await admin.auth.admin.deleteUser(employeeId)
     return NextResponse.json({ error: `Création du profil impossible : ${profileError.message}` }, { status: 500 })

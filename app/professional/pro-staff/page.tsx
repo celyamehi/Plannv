@@ -33,6 +33,12 @@ export default function StaffPage() {
   const [showForm, setShowForm] = useState(false)
   const [editingMember, setEditingMember] = useState<StaffMember | null>(null)
   const [establishmentId, setEstablishmentId] = useState<string | null>(null)
+  const [offre, setOffre] = useState<string>('solo')
+  const [invitesOpen, setInvitesOpen] = useState<string | null>(null)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteBusy, setInviteBusy] = useState(false)
+  const [inviteError, setInviteError] = useState('')
+  const [inviteResult, setInviteResult] = useState<{ link: string; emailSent: boolean } | null>(null)
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set())
 
   const [formData, setFormData] = useState({
@@ -60,6 +66,9 @@ export default function StaffPage() {
         .order('created_at', { ascending: false })
         .limit(1)
         .single()
+
+      const { data: prof } = await supabase.from('profiles').select('offre').eq('id', session.user.id).single()
+      setOffre(prof?.offre || 'solo')
 
       if (establishment) {
         setEstablishmentId(establishment.id)
@@ -153,6 +162,28 @@ export default function StaffPage() {
     } catch (error: any) {
       console.error('Erreur:', error)
       alert('Erreur: ' + error.message)
+    }
+  }
+
+  // Invitation d'une employée par email (le lien est aussi copiable)
+  const sendInvite = async (memberId: string) => {
+    setInviteBusy(true)
+    setInviteError('')
+    setInviteResult(null)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/staff/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ staffMemberId: memberId, email: inviteEmail.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Invitation impossible.')
+      setInviteResult({ link: data.link, emailSent: !!data.emailSent })
+    } catch (e: any) {
+      setInviteError(e.message)
+    } finally {
+      setInviteBusy(false)
     }
   }
 
@@ -503,6 +534,20 @@ export default function StaffPage() {
                       <Edit className="w-4 h-4 mr-1" />
                       Modifier
                     </Button>
+                    {offre !== 'solo' && (
+                      <Button
+                        onClick={() => {
+                          setInvitesOpen(invitesOpen === member.id ? null : member.id)
+                          setInviteEmail('')
+                          setInviteError('')
+                          setInviteResult(null)
+                        }}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Inviter
+                      </Button>
+                    )}
                     <Button
                       onClick={() => toggleActive(member)}
                       variant="outline"
@@ -519,6 +564,40 @@ export default function StaffPage() {
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
+                  {invitesOpen === member.id && (
+                    <div className="mt-3 p-3 rounded-lg bg-gray-50 space-y-2">
+                      <p className="text-sm font-medium">Inviter {member.first_name} à créer son compte</p>
+                      <div className="flex gap-2">
+                        <Input
+                          type="email"
+                          value={inviteEmail}
+                          onChange={(e) => setInviteEmail(e.target.value)}
+                          placeholder="email@exemple.com"
+                        />
+                        <Button onClick={() => sendInvite(member.id)} disabled={inviteBusy || !inviteEmail.trim()} size="sm">
+                          {inviteBusy ? '...' : 'Envoyer'}
+                        </Button>
+                      </div>
+                      {inviteError && <p className="text-sm text-red-600">{inviteError}</p>}
+                      {inviteResult && (
+                        <div className="space-y-2">
+                          <p className="text-sm text-green-700">
+                            {inviteResult.emailSent ? 'Invitation envoyée par email.' : 'Invitation créée. Copiez le lien et envoyez-le sur WhatsApp.'}
+                          </p>
+                          <div className="flex gap-2">
+                            <Input readOnly value={inviteResult.link} onFocus={(e) => e.currentTarget.select()} />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => navigator.clipboard?.writeText(inviteResult.link).catch(() => {})}
+                            >
+                              Copier
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

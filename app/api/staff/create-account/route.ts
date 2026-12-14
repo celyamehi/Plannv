@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   if (createError || !created?.user) {
     const taken = /already|registered|exists/i.test(createError?.message || '')
     return NextResponse.json(
-      { error: taken ? 'Cette adresse email a déjà un compte Kalendo.' : 'Création du compte impossible.' },
+      { error: taken ? 'Cette adresse email a déjà un compte Kalendo.' : `Création du compte impossible : ${createError?.message || 'erreur inconnue'}` },
       { status: taken ? 409 : 500 }
     )
   }
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
   })
   if (profileError) {
     await admin.auth.admin.deleteUser(employeeId)
-    return NextResponse.json({ error: 'Création du compte impossible.' }, { status: 500 })
+    return NextResponse.json({ error: `Création du profil impossible : ${profileError.message}` }, { status: 500 })
   }
 
   // Liaison de la fiche à ce compte

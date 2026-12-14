@@ -54,8 +54,8 @@ export default function InvitationPage() {
               Pour accepter, connectez-vous ou créez votre compte avec <strong>l&apos;adresse email qui a reçu l&apos;invitation</strong>.
             </p>
             <div className="flex gap-2">
-              <Link href="/login" className="flex-1 text-center rounded-xl bg-nude-700 text-white py-2.5 text-sm font-semibold">Se connecter</Link>
-              <Link href="/nouveau-compte" className="flex-1 text-center rounded-xl border border-gray-200 py-2.5 text-sm font-semibold">Créer mon compte</Link>
+              <Link href={`/login?type=professional&redirectedFrom=${encodeURIComponent(`/invitation/${token}`)}`} className="flex-1 text-center rounded-xl bg-nude-700 text-white py-2.5 text-sm font-semibold">Se connecter</Link>
+              <Link href={`/signup?redirectedFrom=${encodeURIComponent(`/invitation/${token}`)}`} className="flex-1 text-center rounded-xl border border-gray-200 py-2.5 text-sm font-semibold">Créer mon compte</Link>
             </div>
           </>
         )}

@@ -10,8 +10,12 @@ export async function homePath(db: SupabaseClient, userId: string): Promise<stri
 
   const { data: salons, error: salonError } = await db.from('establishments').select('id').eq('owner_id', userId).limit(1)
   if (salonError) return null
+  if (salons.length > 0) return '/professional/pro-dashboard'
+  // Employée rattachée à un salon : son espace est le planning
+  const { data: fiches, error: fichesError } = await db.rpc('mes_collaboratrices')
+  if (!fichesError && Array.isArray(fiches) && fiches.length > 0) return '/professional/appointments'
   // Un compte pro sans salon n'a pas terminé son inscription
-  return salons.length > 0 ? '/professional/pro-dashboard' : '/professionals/signup'
+  return '/professionals/signup'
 }
 
 /** Page interne demandée avant la connexion, ou null si l'adresse n'est pas sûre ou renvoie en boucle */

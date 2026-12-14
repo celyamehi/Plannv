@@ -118,7 +118,9 @@ export default function LoginPage() {
 
         // Redirection selon le type
         if (userType === 'professional') {
-          window.location.href = profile.user_type === 'admin' ? '/admin' : '/professional/pro-dashboard'
+          // Venu d'un lien (ex. invitation employée) : on y retourne d'abord
+          const pro = profile.user_type === 'admin' ? '/admin' : (await homePath(supabase, data.user.id)) || '/professional/pro-dashboard'
+          window.location.href = safeRedirect(searchParams?.get('redirectedFrom')) || pro
         } else {
           window.location.href = safeRedirect(searchParams?.get('redirectedFrom')) || '/client/dashboard'
         }

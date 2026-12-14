@@ -40,6 +40,8 @@ const publicPaths = [
   '/confidentialite',
   '/cookies',
   '/revendiquer',
+  // Page d'invitation employée : elle gère elle-même la connexion (sinon le middleware renvoie au login sans retour)
+  '/invitation',
   '/salons',
   '/contact',
   '/faq',

@@ -38,7 +38,8 @@ export default function StaffPage() {
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteBusy, setInviteBusy] = useState(false)
   const [inviteError, setInviteError] = useState('')
-  const [inviteResult, setInviteResult] = useState<{ link: string; emailSent: boolean } | null>(null)
+  const [invitePassword, setInvitePassword] = useState('')
+  const [inviteResult, setInviteResult] = useState<{ email: string; password: string; link: string } | null>(null)
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set())
 
   const [formData, setFormData] = useState({
@@ -165,21 +166,22 @@ export default function StaffPage() {
     }
   }
 
-  // Invitation d'une employée par email (le lien est aussi copiable)
-  const sendInvite = async (memberId: string) => {
+  // La gérante crée le compte de l'employée (email + mot de passe) : accès immédiat
+  const createAccount = async (memberId: string) => {
     setInviteBusy(true)
     setInviteError('')
     setInviteResult(null)
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      const res = await fetch('/api/staff/invite', {
+      const res = await fetch('/api/staff/create-account', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
-        body: JSON.stringify({ staffMemberId: memberId, email: inviteEmail.trim() }),
+        body: JSON.stringify({ staffMemberId: memberId, email: inviteEmail.trim(), password: invitePassword }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Invitation impossible.')
-      setInviteResult({ link: data.link, emailSent: !!data.emailSent })
+      if (!res.ok) throw new Error(data.error || 'Création du compte impossible.')
+      setInviteResult({ email: data.email, password: invitePassword, link: data.link })
+      setInvitePassword('')
     } catch (e: any) {
       setInviteError(e.message)
     } finally {
@@ -539,13 +541,14 @@ export default function StaffPage() {
                         onClick={() => {
                           setInvitesOpen(invitesOpen === member.id ? null : member.id)
                           setInviteEmail('')
+                          setInvitePassword('')
                           setInviteError('')
                           setInviteResult(null)
                         }}
                         variant="outline"
                         size="sm"
                       >
-                        Inviter
+                        Créer son compte
                       </Button>
                     )}
                     <Button
@@ -566,34 +569,67 @@ export default function StaffPage() {
                   </div>
                   {invitesOpen === member.id && (
                     <div className="mt-3 p-3 rounded-lg bg-gray-50 space-y-2">
-                      <p className="text-sm font-medium">Inviter {member.first_name} à créer son compte</p>
-                      <div className="flex gap-2">
+                      <p className="text-sm font-medium">Créer le compte de {member.first_name}</p>
+                      <p className="text-xs text-gray-500">
+                        Elle pourra se connecter tout de suite avec cet email et ce mot de passe.
+                      </p>
+                      <div className="grid gap-2">
                         <Input
                           type="email"
                           value={inviteEmail}
                           onChange={(e) => setInviteEmail(e.target.value)}
-                          placeholder="email@exemple.com"
+                          placeholder="Email de l'employée"
                         />
-                        <Button onClick={() => sendInvite(member.id)} disabled={inviteBusy || !inviteEmail.trim()} size="sm">
-                          {inviteBusy ? '...' : 'Envoyer'}
+                        <Input
+                          type="password"
+                          value={invitePassword}
+                          onChange={(e) => setInvitePassword(e.target.value)}
+                          placeholder="Mot de passe (8 caractères minimum)"
+                        />
+                        <Button
+                          onClick={() => createAccount(member.id)}
+                          disabled={inviteBusy || !inviteEmail.trim() || invitePassword.length < 8}
+                          size="sm"
+                        >
+                          {inviteBusy ? '...' : 'Créer le compte'}
                         </Button>
                       </div>
                       {inviteError && <p className="text-sm text-red-600">{inviteError}</p>}
                       {inviteResult && (
-                        <div className="space-y-2">
-                          <p className="text-sm text-green-700">
-                            {inviteResult.emailSent ? 'Invitation envoyée par email.' : 'Invitation créée. Copiez le lien et envoyez-le sur WhatsApp.'}
+                        <div className="space-y-2 rounded-lg bg-white p-3 border border-green-200">
+                          <p className="text-sm text-green-700 font-medium">
+                            Compte créé et lié à votre salon. Envoyez ces informations à {member.first_name} :
                           </p>
-                          <div className="flex gap-2">
-                            <Input readOnly value={inviteResult.link} onFocus={(e) => e.currentTarget.select()} />
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => navigator.clipboard?.writeText(inviteResult.link).catch(() => {})}
-                            >
-                              Copier
-                            </Button>
-                          </div>
+                          {[
+                            { label: 'Lien de connexion', value: inviteResult.link },
+                            { label: 'Email', value: inviteResult.email },
+                            { label: 'Mot de passe', value: inviteResult.password },
+                          ].map((item) => (
+                            <div key={item.label} className="flex gap-2 items-center">
+                              <span className="text-xs text-gray-500 w-32 shrink-0">{item.label}</span>
+                              <Input readOnly value={item.value} onFocus={(e) => e.currentTarget.select()} />
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => navigator.clipboard?.writeText(item.value).catch(() => {})}
+                              >
+                                Copier
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            size="sm"
+                            className="w-full"
+                            onClick={() =>
+                              navigator.clipboard
+                                ?.writeText(
+                                  `Bonjour ${member.first_name}, voici tes accès Kalendo :\nLien : ${inviteResult.link}\nEmail : ${inviteResult.email}\nMot de passe : ${inviteResult.password}`
+                                )
+                                .catch(() => {})
+                            }
+                          >
+                            Copier le message complet
+                          </Button>
                         </div>
                       )}
                     </div>

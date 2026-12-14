@@ -277,14 +277,8 @@ function ProAppointmentsContent() {
             .in('id', ids)
             .limit(1)
             .maybeSingle()
-          if (fiche?.establishment_id) {
-            const { data: salon } = await supabase
-              .from('establishments')
-              .select('id, name')
-              .eq('id', fiche.establishment_id)
-              .maybeSingle()
-            establishment = salon
-          }
+          // Pas besoin de lire la fiche du salon (non accessible à une employée) : l'identifiant suffit
+          if (fiche?.establishment_id) establishment = { id: fiche.establishment_id, name: null }
         }
       }
 

@@ -197,6 +197,9 @@ export default function ProSidebar({ children }: ProSidebarProps) {
     if (!allowed) window.location.replace('/professional/appointments')
   }, [isEmployee, pathname])
 
+  // Employée : son propre nom en haut (et non « Mon salon », qui est celui de la gérante)
+  const headerName = salon?.name || (isEmployee ? user?.full_name : null) || user?.business_name || 'Mon salon'
+
   const visibleSections = isEmployee
     ? sections
         .filter((section) => section.title !== 'Mon salon')
@@ -227,7 +230,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p translate="no" className="text-sm font-bold text-gray-900 truncate">{salon?.name || user?.business_name || 'Mon salon'}</p>
+          <p translate="no" className="text-sm font-bold text-gray-900 truncate">{headerName}</p>
           {salon?.slug ? (
             <a
               href={`/establishments/${salon.slug}`}
@@ -418,7 +421,7 @@ export default function ProSidebar({ children }: ProSidebarProps) {
             <NotificationBell />
             <LanguageSwitcher />
             <span translate="no" className="text-xs font-semibold text-gray-700 truncate max-w-[110px]">
-              {salon?.name || user?.business_name || 'Mon salon'}
+              {headerName}
             </span>
             <Button
               variant="ghost"

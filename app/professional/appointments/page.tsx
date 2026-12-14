@@ -257,13 +257,36 @@ function ProAppointmentsContent() {
         return
       }
 
-      const { data: establishment } = await supabase
+      const { data: owned } = await supabase
         .from('establishments')
         .select('id, name')
         .eq('owner_id', session.user.id)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
+
+      // Employée : le salon de sa fiche collaboratrice (ses rendez-vous seulement, via les règles d'accès)
+      let establishment = owned
+      if (!establishment) {
+        const { data: mine } = await supabase.rpc('mes_collaboratrices')
+        const ids = (mine || []) as string[]
+        if (ids.length > 0) {
+          const { data: fiche } = await supabase
+            .from('staff_members')
+            .select('establishment_id')
+            .in('id', ids)
+            .limit(1)
+            .maybeSingle()
+          if (fiche?.establishment_id) {
+            const { data: salon } = await supabase
+              .from('establishments')
+              .select('id, name')
+              .eq('id', fiche.establishment_id)
+              .maybeSingle()
+            establishment = salon
+          }
+        }
+      }
 
       if (!establishment) return
 

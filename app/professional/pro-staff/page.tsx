@@ -526,7 +526,7 @@ export default function StaffPage() {
                     </p>
                   </div>
 
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       onClick={() => handleEdit(member)}
                       variant="outline"

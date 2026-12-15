@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
     .select('id', { count: 'exact', head: true })
     .eq('establishment_id', staff.establishment_id)
     .not('user_id', 'is', null)
+    .eq('is_active', true) // une employée désactivée libère sa place
     .neq('user_id', user.id) // la propriétaire ne compte pas dans les employées
   const { count: pending } = await admin
     .from('staff_invitations')

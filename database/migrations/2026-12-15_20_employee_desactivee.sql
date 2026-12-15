@@ -26,3 +26,11 @@ AS $$
     )
   );
 $$;
+
+-- 3. Une employée désactivée n'est pas une pro qui doit créer son salon : on le détecte
+CREATE OR REPLACE FUNCTION public.suis_collaboratrice()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.staff_members WHERE user_id = auth.uid())
+$$;
+REVOKE ALL ON FUNCTION public.suis_collaboratrice() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.suis_collaboratrice() TO authenticated;

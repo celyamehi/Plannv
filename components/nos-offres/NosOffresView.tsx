@@ -37,10 +37,33 @@ const PRIX = {
   equipe: { mensuel: "2 500 DA", annuel: "25 000 DA", parMois: "2 083 DA", economie: "5 000 DA" },
 } as const
 
+const OFFRES = [
+  {
+    id: 'solo' as const,
+    nom: 'Solo',
+    description: 'Pour une professionnelle qui travaille seule.',
+    recommande: false,
+    points: ['1 compte professionnel', 'Réservations en ligne 24h/24', 'Planning, rappels clientes et caisse', 'Page vitrine de votre salon'],
+  },
+  {
+    id: 'gerante' as const,
+    nom: 'Gérante + 3 employées',
+    description: 'Pour un salon avec une petite équipe.',
+    recommande: true,
+    points: ['Vous + 3 comptes employées', 'Chaque employée voit son planning et ses rappels', 'Caisse : vous autorisez chaque employée', 'Toutes les fonctionnalités de la formule Solo'],
+  },
+  {
+    id: 'equipe' as const,
+    nom: 'Équipe',
+    description: 'Pour un salon avec une équipe nombreuse.',
+    recommande: false,
+    points: ["Jusqu'à 10 comptes (vous + 9 employées)", 'Accès limité pour chaque employée', 'Caisse : vous autorisez chaque employée', 'Toutes les fonctionnalités de la formule Gérante'],
+  },
+]
+
 export default function NosOffresView() {
   const [billingPeriod, setBillingPeriod] = useState<"mensuel" | "annuel">("mensuel")
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
-  const [plan, setPlan] = useState<"solo" | "gerante" | "equipe">("solo")
 
   const scrollToPricing = () => {
     const el = document.getElementById("pricing-section")
@@ -176,6 +199,101 @@ export default function NosOffresView() {
               </div>
             </button>
           </motion.div>
+        </div>
+      </section>
+      <section id="pricing-section" className="py-20 px-4 bg-white relative overflow-hidden">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-12">
+            <span className="text-nude-700 font-semibold text-sm uppercase tracking-wider mb-2 block">
+              Tarification simple & transparente
+            </span>
+            <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
+              Nos offres
+            </h2>
+            <p className="text-gray-600 max-w-xl mx-auto text-base sm:text-lg mb-8">
+              Accès complet à la plateforme et au site pro. <br />
+              <strong className="text-gray-900">1er mois d'essai offert (30 jours)</strong>, puis abonnement flexible sans engagement.
+            </p>
+
+            <div className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl shadow-inner border border-gray-200">
+              <button
+                type="button"
+                onClick={() => setBillingPeriod("mensuel")}
+                className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  billingPeriod === "mensuel" ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                Mensuel
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingPeriod("annuel")}
+                className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
+                  billingPeriod === "annuel" ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                <span>Annuel</span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-nude-100 text-nude-800">
+                  -17% (2 mois offerts)
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 items-stretch">
+            {OFFRES.map((o) => {
+              const prix = PRIX[o.id]
+              return (
+                <div
+                  key={o.id}
+                  className={`relative flex flex-col rounded-3xl bg-white p-8 ${
+                    o.recommande ? "border-2 border-nude-400 shadow-2xl shadow-nude-100" : "border border-gray-200 shadow-sm"
+                  }`}
+                >
+                  {o.recommande && (
+                    <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gradient-to-r from-nude-700 to-warm-600 text-white px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-md">
+                      Recommandé pour une équipe
+                    </span>
+                  )}
+                  <h3 className="text-xl font-extrabold text-gray-900 mb-2">{o.nom}</h3>
+                  <p className="text-gray-500 text-sm mb-6 min-h-[40px]">{o.description}</p>
+
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="text-4xl font-extrabold text-gray-900 tracking-tight">
+                      {billingPeriod === "mensuel" ? prix.mensuel : prix.annuel}
+                    </span>
+                    <span className="text-gray-500 font-medium">{billingPeriod === "mensuel" ? "/ mois" : "/ an"}</span>
+                  </div>
+                  <p className="text-xs text-emerald-700 font-semibold mb-6 min-h-[16px]">
+                    {billingPeriod === "annuel" ? `Soit ${prix.parMois} / mois (économie de ${prix.economie})` : " "}
+                  </p>
+
+                  <Link
+                    href="/professionals/signup"
+                    className={`w-full text-center rounded-full py-3 font-bold text-sm mb-8 transition-all ${
+                      o.recommande ? "bg-gray-900 hover:bg-black text-white" : "border border-gray-300 text-gray-900 hover:bg-gray-50"
+                    }`}
+                  >
+                    Commencer l'essai gratuit
+                  </Link>
+
+                  <ul className="space-y-3 flex-1">
+                    {o.points.map((p) => (
+                      <li key={p} className="flex items-start gap-3">
+                        <Check className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
+                        <span className="text-sm text-gray-700">{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })}
+          </div>
+
+          <p className="text-xs text-gray-500 mt-8 flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 inline" />
+            Aucune carte bancaire requise • Sans engagement • Annulation en 1 clic
+          </p>
         </div>
       </section>
 
@@ -331,188 +449,6 @@ export default function NosOffresView() {
       </section>
 
       {/* ================= SECTION NOS OFFRES / PRICING ================= */}
-      <section id="pricing-section" className="py-24 px-4 bg-white relative overflow-hidden">
-        {/* Decorative backdrop */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-nude-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        <div className="container mx-auto max-w-4xl">
-          {/* Header */}
-          <div className="text-center mb-12">
-            <span className="text-nude-700 font-semibold text-sm uppercase tracking-wider mb-2 block">
-              Tarification simple & transparente
-            </span>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
-              Nos offres
-            </h2>
-            <p className="text-gray-600 max-w-xl mx-auto text-base sm:text-lg mb-8">
-              Accès complet à la plateforme et au site pro. <br />
-              <strong className="text-gray-900">1er mois d'essai offert (30 jours)</strong>, puis abonnement flexible sans engagement.
-            </p>
-
-            {/* Toggle Mensuel / Annuel */}
-            <div className="inline-flex items-center bg-gray-100 p-1.5 rounded-2xl shadow-inner border border-gray-200">
-              <button
-                type="button"
-                onClick={() => setBillingPeriod("mensuel")}
-                className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
-                  billingPeriod === "mensuel"
-                    ? "bg-white text-gray-900 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900"
-                }`}
-              >
-                Mensuel
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingPeriod("annuel")}
-                className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
-                  billingPeriod === "annuel"
-                    ? "bg-white text-gray-900 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900"
-                }`}
-              >
-                <span>Annuel</span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-nude-100 text-nude-800">
-                  -17% (2 mois offerts)
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* ================= CARTE PRINCIPALE KALENDO PRO ================= */}
-          <div className="relative bg-white border-2 border-nude-400 rounded-3xl p-8 sm:p-12 shadow-2xl shadow-nude-100 mb-10 transition-all">
-            {/* Top Badge */}
-            <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-              <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-nude-700 to-warm-600 text-white px-5 py-2 rounded-full text-xs sm:text-sm font-bold shadow-md tracking-wide uppercase">
-                <Gift className="w-4 h-4" />
-                30 Jours d'essai 100% offerts
-              </span>
-            </div>
-
-            <div className="text-center pt-2 mb-8">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">
-                Abonnement Kalendo Pro
-              </h3>
-              <p className="text-gray-500 text-sm max-w-md mx-auto mb-6">
-                La formule tout-en-un pour gérer vos réservations, fidéliser vos clientes et développer votre chiffre d'affaires.
-              </p>
-
-              {/* Choix de la formule */}
-              <div className="inline-flex p-1 bg-nude-100 rounded-xl mb-6">
-                {(["solo", "gerante", "equipe"] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPlan(p)}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                      plan === p ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    {p === "solo" ? "Solo (1 personne)" : p === "gerante" ? "Gérante + 3 employées" : "Équipe (jusqu'à 10)"}
-                  </button>
-                ))}
-              </div>
-
-              {/* Price display */}
-              <div className="flex items-baseline justify-center gap-2 mb-2">
-                <span className="text-5xl sm:text-6xl font-extrabold text-gray-900 tracking-tight">
-                  {billingPeriod === "mensuel" ? PRIX[plan].mensuel : PRIX[plan].annuel}
-                </span>
-                <span className="text-gray-500 font-medium text-lg">
-                  {billingPeriod === "mensuel" ? "/ mois" : "/ an"}
-                </span>
-              </div>
-
-              {billingPeriod === "annuel" && (
-                <p className="text-xs text-emerald-700 font-semibold mb-2">
-                  Soit seulement {PRIX[plan].parMois} / mois (Vous économisez {PRIX[plan].economie})
-                </p>
-              )}
-
-              <p className="text-sm font-medium text-nude-700 mb-1">
-                Après votre période d'essai gratuit de 30 jours
-              </p>
-              <p className="text-xs text-gray-400">
-                Installation, paramétrage de vos services et formation incluses
-              </p>
-            </div>
-
-            {/* CTA Button */}
-            <div className="text-center mb-8">
-              <Link
-                href="/professionals/signup"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 bg-gray-900 hover:bg-black text-white rounded-full text-base sm:text-lg font-bold transition-all duration-300 hover:scale-105 shadow-xl shadow-gray-900/15 group"
-              >
-                <span>Commencer l'essai gratuit de 30 jours</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <p className="text-xs text-gray-500 mt-3 flex items-center justify-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 inline" />
-                Aucune carte bancaire requise • Sans engagement • Annulation en 1 clic
-              </p>
-            </div>
-
-            {/* Checklist of features */}
-            <div className="pt-8 border-t border-gray-100">
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-6 text-center sm:text-left">
-                Tout ce qui est inclus dans votre abonnement :
-              </p>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                {[
-                  "Réservations en ligne 24h/24 et 7j/7 illimitées",
-                  "0% de commission sur vos prestations",
-                  "Planning interactif et gestion des créneaux",
-                  "Page vitrine de votre salon avec photos & soins",
-                  "Gestion d'équipe et des collaborateurs",
-                  "Fichier clientes et historique des visites",
-                  "Alertes email et rappels WhatsApp en un clic",
-                  "Tableau de bord et suivi d'activité",
-                  "Support client prioritaire 7j/7 en Algérie",
-                  "Mises à jour et nouvelles fonctionnalités incluses"
-                ].map((feature, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-700" />
-                    </div>
-                    <span className="text-sm text-gray-700 font-medium">
-                      {feature}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* 2 Trust / Reassurance Cards below */}
-          <div className="grid sm:grid-cols-2 gap-6 mb-16">
-            <div className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-nude-100 flex items-center justify-center flex-shrink-0">
-                <Gift className="w-6 h-6 text-nude-700" />
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-900 mb-1">Essai 100% gratuit</h4>
-                <p className="text-gray-600 text-sm leading-relaxed">
-                  30 jours pour tester toutes les fonctionnalités en conditions réelles avec vos clientes. Aucun paiement n'est requis au départ.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                <ShieldCheck className="w-6 h-6 text-emerald-700" />
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-900 mb-1">Résiliation libre</h4>
-                <p className="text-gray-600 text-sm leading-relaxed">
-                  Sans aucun engagement. Vous pouvez suspendre ou résilier votre compte à tout moment depuis votre espace professionnel.
-                </p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
 
       {/* ================= FAQ SECTION ================= */}
       <section className="py-20 px-4 bg-gray-50 border-t border-gray-200/60">

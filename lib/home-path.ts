@@ -14,6 +14,9 @@ export async function homePath(db: SupabaseClient, userId: string): Promise<stri
   // Employée rattachée à un salon : son espace est le planning
   const { data: fiches, error: fichesError } = await db.rpc('mes_collaboratrices')
   if (!fichesError && Array.isArray(fiches) && fiches.length > 0) return '/professional/appointments'
+  // Employée dont la fiche a été désactivée par la gérante : pas de création de salon
+  const { data: liee, error: lieeError } = await db.rpc('suis_collaboratrice')
+  if (!lieeError && liee === true) return '/professionals/acces-desactive'
   // Un compte pro sans salon n'a pas terminé son inscription
   return '/professionals/signup'
 }

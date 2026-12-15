@@ -99,13 +99,29 @@ export default function CashRegisterPage() {
         return
       }
 
-      const { data: establishment } = await supabase
+      const { data: owned } = await supabase
         .from('establishments')
         .select('id')
         .eq('owner_id', session.user.id)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
+
+      // Employée : le salon de sa fiche collaboratrice
+      let establishment = owned
+      if (!establishment) {
+        const { data: mine } = await supabase.rpc('mes_collaboratrices')
+        const ids = (mine || []) as string[]
+        if (ids.length > 0) {
+          const { data: fiche } = await supabase
+            .from('staff_members')
+            .select('establishment_id')
+            .in('id', ids)
+            .limit(1)
+            .maybeSingle()
+          if (fiche?.establishment_id) establishment = { id: fiche.establishment_id }
+        }
+      }
 
       if (!establishment) return
       setEstablishmentId(establishment.id)

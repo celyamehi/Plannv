@@ -39,6 +39,9 @@ export default function StaffPage() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [inviteError, setInviteError] = useState('')
   const [invitePassword, setInvitePassword] = useState('')
+  const [linkedIds, setLinkedIds] = useState<Set<string>>(new Set())
+  const [encaisseIds, setEncaisseIds] = useState<Set<string>>(new Set())
+  const [encaisseBusy, setEncaisseBusy] = useState<string | null>(null)
   const [inviteResult, setInviteResult] = useState<{ email: string; password: string; link: string } | null>(null)
   const [selectedServices, setSelectedServices] = useState<Set<string>>(new Set())
 
@@ -110,6 +113,17 @@ export default function StaffPage() {
         }))
         
         setStaff(parsedStaff)
+
+        // Fiches qui ont déjà leur compte : le bouton de création disparaît
+        const { data: { session } } = await supabase.auth.getSession()
+        const linkedRes = await fetch(`/api/staff/linked?establishmentId=${encodeURIComponent(establishment.id)}`, {
+          headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+        })
+        if (linkedRes.ok) {
+          const linkedData = await linkedRes.json()
+          setLinkedIds(new Set<string>(linkedData.ids || []))
+          setEncaisseIds(new Set<string>(linkedData.encaisse || []))
+        }
       }
     } catch (error) {
       console.error('Erreur:', error)
@@ -536,7 +550,43 @@ export default function StaffPage() {
                       <Edit className="w-4 h-4 mr-1" />
                       Modifier
                     </Button>
-                    {offre !== 'solo' && (
+                    {linkedIds.has(member.id) && (
+                      <span className="text-xs font-medium text-green-700 self-center">Compte créé</span>
+                    )}
+                    {linkedIds.has(member.id) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={encaisseBusy === member.id}
+                        onClick={async () => {
+                          const allow = !encaisseIds.has(member.id)
+                          setEncaisseBusy(member.id)
+                          try {
+                            const { data: { session } } = await supabase.auth.getSession()
+                            const res = await fetch('/api/staff/encaisse', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+                              body: JSON.stringify({ staffMemberId: member.id, allow }),
+                            })
+                            const data = await res.json().catch(() => ({}))
+                            if (!res.ok) throw new Error(data.error || 'Mise à jour impossible.')
+                            setEncaisseIds((prev) => {
+                              const next = new Set(prev)
+                              if (allow) next.add(member.id)
+                              else next.delete(member.id)
+                              return next
+                            })
+                          } catch (e: any) {
+                            alert(e.message)
+                          } finally {
+                            setEncaisseBusy(null)
+                          }
+                        }}
+                      >
+                        {encaisseIds.has(member.id) ? 'Encaissement autorisé ✓' : 'Autoriser l’encaissement'}
+                      </Button>
+                    )}
+                    {offre !== 'solo' && !linkedIds.has(member.id) && (
                       <Button
                         onClick={() => {
                           setInvitesOpen(invitesOpen === member.id ? null : member.id)

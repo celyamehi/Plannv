@@ -33,11 +33,15 @@ function getAudioCtx(): AudioContext | null {
 }
 
 /** Petit carillon synthétisé (pas de fichier audio). Sans clic préalable sur la page, le son reste muet. */
-function playChime() {
+async function playChime() {
   try {
     const ctx = getAudioCtx()
     if (!ctx) return
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    if (ctx.state !== 'running') {
+      // Sans clic préalable, resume() reste en attente : on abandonne, sinon le son partirait en retard au premier clic
+      await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))])
+      if ((ctx.state as AudioContextState) !== 'running') return
+    }
     const notes = [880, 1174.66]
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator()
@@ -89,15 +93,17 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
   useEffect(() => {
     load()
     const timer = setInterval(load, 2 * 60 * 1000)
-    // Premier clic sur la page : on prépare le son (le navigateur l'autorise alors)
+    // Au clic, on prépare le son (le navigateur l'autorise alors). « click » et pas « pointerdown » :
+    // au doigt, pointerdown ne compte pas comme une action de l'utilisateur. On garde l'écoute, car
+    // le téléphone peut remettre le son en pause (appel, application en arrière-plan).
     const unlock = () => {
       const ctx = getAudioCtx()
-      if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {})
     }
-    document.addEventListener('pointerdown', unlock, { once: true })
+    document.addEventListener('click', unlock, true)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('pointerdown', unlock)
+      document.removeEventListener('click', unlock, true)
     }
   }, [load])
 

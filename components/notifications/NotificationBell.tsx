@@ -16,12 +16,32 @@ type Notif = {
   created_at: string
 }
 
-/** Petit carillon synthétisé (pas de fichier audio). Le navigateur peut bloquer le son sans clic préalable : on ignore alors. */
-function playChime() {
+// Un seul contexte audio, créé au premier clic sur la page : les navigateurs bloquent le son sinon.
+let audioCtx: AudioContext | null = null
+
+function getAudioCtx(): AudioContext | null {
   try {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext
-    if (!Ctx) return
-    const ctx: AudioContext = new Ctx()
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext
+      if (!Ctx) return null
+      audioCtx = new Ctx()
+    }
+    return audioCtx
+  } catch {
+    return null
+  }
+}
+
+/** Petit carillon synthétisé (pas de fichier audio). Sans clic préalable sur la page, le son reste muet. */
+async function playChime() {
+  try {
+    const ctx = getAudioCtx()
+    if (!ctx) return
+    if (ctx.state !== 'running') {
+      // Sans clic préalable, resume() reste en attente : on abandonne, sinon le son partirait en retard au premier clic
+      await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))])
+      if ((ctx.state as AudioContextState) !== 'running') return
+    }
     const notes = [880, 1174.66]
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator()
@@ -36,7 +56,6 @@ function playChime() {
       osc.start(start)
       osc.stop(start + 0.5)
     })
-    setTimeout(() => ctx.close().catch(() => {}), 1200)
   } catch {
     // son indisponible : on ignore
   }
@@ -74,7 +93,18 @@ export default function NotificationBell({ align = 'end' }: { align?: 'start' | 
   useEffect(() => {
     load()
     const timer = setInterval(load, 2 * 60 * 1000)
-    return () => clearInterval(timer)
+    // Au clic, on prépare le son (le navigateur l'autorise alors). « click » et pas « pointerdown » :
+    // au doigt, pointerdown ne compte pas comme une action de l'utilisateur. On garde l'écoute, car
+    // le téléphone peut remettre le son en pause (appel, application en arrière-plan).
+    const unlock = () => {
+      const ctx = getAudioCtx()
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {})
+    }
+    document.addEventListener('click', unlock, true)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('click', unlock, true)
+    }
   }, [load])
 
   // Fermer le panneau en cliquant ailleurs
